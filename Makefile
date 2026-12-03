@@ -8,7 +8,7 @@ NAME_BASE  = yX11
 # additional standard and outside libraries
 LIB_STD    = -lX11 -lGL -lm
 # all heatherly libraries used, debug versions whenever available
-LIB_MINE   = -lySTR_debug -lyEXEC_debug -lyREGEX_debug
+LIB_MINE   = -lySTR_debug -lyCONV_debug -lyEXEC_debug -lyREGEX_debug
 # directory for production code, no trailing slash
 INST_DIR   = /usr/local/bin
 
@@ -35,7 +35,7 @@ LIB_UTIL   =
 
 
 #===(master template)======================================#
-include /usr/local/sbin/make_program
+include /usr/local/sbin/zeno_make
 
 
 

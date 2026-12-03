@@ -1,6 +1,39 @@
-/*============================----beg-of-source---============================*/
-#ifndef yX11_PRIV
-#define yX11_PRIV loaded
+/*===[[ HEADER GUARD ]]=======================================================*/
+/*········´ ´···············guard·´ ´·········································*/
+#ifndef     YX11_priv_guard
+#define     YX11_priv_guard         loaded
+/*········´ ´·····················´ ´·········································*/
+
+
+
+/*===[[ BEG GNU GENERAL PUBLIC LICENSE (GPL) WARNING ]]=======================*/
+/*´´·········1·········2·········3·········4·········5·········6·········7·········8  */
+
+#define  P_COPYRIGHT   \
+   "copyright (c) 2009 robert.s.heatherly at balsashrike at gmail dot com"
+
+#define  P_LICENSE     \
+   "the only place you could have gotten this code is my github, my website,¦"   \
+   "or illegal sharing. given that, you should be aware that this is GPL licensed."
+
+#define  P_COPYLEFT    \
+   "the GPL COPYLEFT REQUIREMENT means any modifications or derivative works¦"   \
+   "must be released under the same GPL license, i.e, must be free and open."
+
+#define  P_INCLUDE     \
+   "the GPL DOCUMENTATION REQUIREMENT means that you must include the original¦" \
+   "copyright notice and the full licence text with any resulting anything."
+
+#define  P_AS_IS       \
+   "the GPL NO WARRANTY CLAUSE means the software is provided without any¦"      \
+   "warranty and the author cannot be held liable for damages."
+
+#define  P_THEFT    \
+   "if you knowingly violate the spirit of these ideas, i suspect you might¦"    \
+   "find any number of freedom-minded hackers may take it quite personally ;)"
+
+/*´´·········1·········2·········3·········4·········5·········6·········7·········8  */
+/*===[[ END GNU GENERAL PUBLIC LICENSE (GPL) WARNING ]]=======================*/
 
 
 
@@ -36,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1k"
-#define     P_VERTXT    "minor updates to support library changes"
+#define     P_VERNUM    "1.1l"
+#define     P_VERTXT    "added the gpl warnings and fixed some unit-test format errors"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -123,6 +156,7 @@
 #include    <yURG.h>         /* CUSTOM : heatherly urgent processing          */
 #include    <yLOG.h>         /* CUSTOM : heatherly program logging            */
 #include    <ySTR.h>         /* CUSTOM : heatherly string handling            */
+#include    <yCONV.h>        /* CUSTOM : heatherly human-accessable formats   */
 #include    <yREGEX.h>       /* CUSTOM : heatherly regular expressions        */
 #include    <yEXEC.h>        /* CUSTOM : heatherly process execution          */
 #include    <yDLST_solo.h>
@@ -214,9 +248,6 @@ int         yX11__error             (Display *a_disp, XErrorEvent *a_event);
 
 
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
-char        yX11__unit_quiet        (void);
-char        yX11__unit_loud         (void);
-char        yX11__unit_end          (void);
 
 /*---(counters)-------------*/
 char        yx11_desk_addwin        (char a_desk);

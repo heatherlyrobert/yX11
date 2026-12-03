@@ -1,10 +1,39 @@
-/*===[[ START HDOC ]]=========================================================*/
-
-
 /*===[[ HEADER GUARD ]]=======================================================*/
-#ifndef YX11   
-#define YX11   loaded
+/*········´ ´···············guard·´ ´·········································*/
+#ifndef     YX11_guard
+#define     YX11_guard              loaded
+/*········´ ´·····················´ ´·········································*/
 
+
+
+/*===[[ BEG GNU GENERAL PUBLIC LICENSE (GPL) WARNING ]]=======================*/
+/*´´·········1·········2·········3·········4·········5·········6·········7·········8  */
+
+#define  P_COPYRIGHT   \
+   "copyright (c) 2009 robert.s.heatherly at balsashrike at gmail dot com"
+
+#define  P_LICENSE     \
+   "the only place you could have gotten this code is my github, my website,¦"   \
+   "or illegal sharing. given that, you should be aware that this is GPL licensed."
+
+#define  P_COPYLEFT    \
+   "the GPL COPYLEFT REQUIREMENT means any modifications or derivative works¦"   \
+   "must be released under the same GPL license, i.e, must be free and open."
+
+#define  P_INCLUDE     \
+   "the GPL DOCUMENTATION REQUIREMENT means that you must include the original¦" \
+   "copyright notice and the full licence text with any resulting anything."
+
+#define  P_AS_IS       \
+   "the GPL NO WARRANTY CLAUSE means the software is provided without any¦"      \
+   "warranty and the author cannot be held liable for damages."
+
+#define  P_THEFT    \
+   "if you knowingly violate the spirit of these ideas, i suspect you might¦"    \
+   "find any number of freedom-minded hackers may take it quite personally ;)"
+
+/*´´·········1·········2·········3·········4·········5·········6·········7·········8  */
+/*===[[ END GNU GENERAL PUBLIC LICENSE (GPL) WARNING ]]=======================*/
 
 
 #include <ySTR_solo.h>
@@ -43,17 +72,24 @@ typedef    unsigned int    uint;
 typedef    unsigned char   uchar;
 typedef    struct dirent   tDIRENT;
 
-/*===[[ PROTOTYPES ]]=========================================================*/
+
+
+/*===[[ yX11_base.c ]]========================================================*/
+/*········´ ´···········debugging·´ ´·········································*/
 char       *yX11_version            (void);
-char        yX11_reset              (void);
+/*········´ ´············start-up·´ ´·········································*/
 char        yX11_start              (char*, int, int, char, char, char);
+/*········´ ´············on-going·´ ´·········································*/
+char        yX11_reset              (void);
 char        yX11_screensize         (int *a_wide, int *a_tall, int *a_deep);
 char        yX11_resize             (int a_wide, int a_tall);
 char        yX11_move               (int a_xpos, int a_ypos);
+/*········´ ´···········shut-down·´ ´·········································*/
 char        yX11_end                (void);
 ulong       yX11_focus              (void);
 char        yX11_start_unit         (void);
 char        yX11_cmdline            (void);
+/*········´ ´················DONE·´ ´·········································*/
 
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
 char        yX11_window_names       (int a_max, int a_len, char *a_names []);
