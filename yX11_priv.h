@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1l"
-#define     P_VERTXT    "added the gpl warnings and fixed some unit-test format errors"
+#define     P_VERNUM    "1.1m"
+#define     P_VERTXT    "biult improved win search, entry, debug, and parsing (unit-tested)"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -156,10 +156,27 @@
 #include    <yURG.h>         /* CUSTOM : heatherly urgent processing          */
 #include    <yLOG.h>         /* CUSTOM : heatherly program logging            */
 #include    <ySTR.h>         /* CUSTOM : heatherly string handling            */
+#include    <yENV.h>         /* CUSTOM : heatherly environmental handling     */
 #include    <yCONV.h>        /* CUSTOM : heatherly human-accessable formats   */
 #include    <yREGEX.h>       /* CUSTOM : heatherly regular expressions        */
 #include    <yEXEC.h>        /* CUSTOM : heatherly process execution          */
 #include    <yDLST_solo.h>
+
+
+
+/*===[[ WORKING FILES ]]======================================================*/
+/*········´ ´··········production·´ ´·········································*/
+#define     YX_DESKTOPS             "/tmp/yX11_desktops.txt"
+#define     YX_WINDOWS              "/tmp/yX11_windows.txt"
+#define     YX_KEYS                 "/tmp/yX11_keys.txt"
+#define     YX_ACTIVE               "/tmp/yX11_active.txt"
+/*········´ ´········unit-testing·´ ´·········································*/
+#define     YX_UDESKTOPS            "/tmp/yX11_unit_desktops.txt"
+#define     YX_UWINDOWS             "/tmp/yX11_unit_windows.txt"
+#define     YX_UKEYS                "/tmp/yX11_unit_keys.txt"
+#define     YX_UACTIVE              "/tmp/yX11_unit_active.txt"
+/*········´ ´················DONE·´ ´·········································*/
+
 
 
 /*===[[ TYPEDEFS ]]===========================================================*/
@@ -168,6 +185,7 @@ typedef    unsigned int  uint;
 typedef    unsigned char uchar;
 
 extern char   unit_answer [LEN_RECD];
+extern char   G_print     [LEN_RECD];
 
 /*> extern Display       *YX_DISP;                                                    <* 
  *> extern int            YX_SCRN;                                                    <* 
@@ -210,7 +228,6 @@ typedef struct cXINIT tXINIT;
 extern  tXINIT  gXINIT;
 
 extern  int   s_ndesk;
-extern  int   s_nwin;
 
 
 /*===[[ DATA MACROS ]]========================================================*/
@@ -231,6 +248,36 @@ extern  int   s_nwin;
 #define    Y          gXINIT.y
 #define    WIDTH      gXINIT.w
 #define    HEIGHT     gXINIT.h
+
+
+
+
+
+/*===[[ yX11_win.c ]]===============(··)======================================*/
+/*········´ ´·············program·´ ´·········································*/
+char        yx11_win__wipe          (int n);
+char        yx11_win_purge          (void);
+char        yx11_win_init           (void);
+/*········´ ´···········inventory·´ ´·········································*/
+char        yx11_win__type          (char a_title [LEN_FULL]);
+char        yx11_win__parse         (char a_recd [LEN_RECD]);
+char        yx11_win_inventory      (char a_real);
+char        yx11_win_current        (char a_real);
+long        yX11_win_current        (char r_title [LEN_FULL], char *r_desk);
+/*········´ ´··············search·´ ´·········································*/
+short       yX11_win_count          (void);
+short       yx11_win__search        (char a_type, char a_dir, long a_winid, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+char*       yx11_win_by_cursor_dir  (char a_dir);
+short       yX11_win_by_winid       (long a_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+char*       yx11_win_by_winid_dir   (long a_winid);
+short       yX11_win_verify         (long a_win);
+/*········´ ´···········debugging·´ ´·········································*/
+char*       yx11_win__entry         (char a_type, int n);
+char*       yx11_win_titles         (void);
+char*       yx11_win_empty          (void);
+char*       yx11_win_entry          (int n);
+/*········´ ´················DONE·´ ´·········································*/
 
 
 
@@ -263,14 +310,9 @@ char*       yX11__unit_desk         (char *a_question, int a_num);
 
 
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
-/*---(program)--------------*/
-char        yx11_win_purge          (void);
-char        yx11_win_init           (void);
 /*---(inventory)------------*/
-char        yx11_win_inventory      (char a_real);
 char        yx11_win_current        (char a_real);
 char        yx11_win__activate      (long a_win, char a_desk);
-char        yx11_win__verify        (long a_win);
 long        yx11_win__regex         (char *a_regex, char *r_name, int *r_count);
 char*       yX11__unit_win          (char *a_question, long a_num);
 

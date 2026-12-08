@@ -67,6 +67,7 @@ extern XKeyEvent      YX_SKEY;
 #define    YX_VERBOSE     'y'
 #define    YX_SILENT      'n'
 
+
 typedef    unsigned long   ulong;
 typedef    unsigned int    uint;
 typedef    unsigned char   uchar;
@@ -115,7 +116,15 @@ char        yX11_desk_goto          (char a_move);
 
 
 
-
+/*===[[ yX11_win.c ]]===============(··)======================================*/
+/*········´ ´···········inventory·´ ´·········································*/
+long        yX11_win_current        (char r_title [LEN_FULL], char *r_desk);
+/*········´ ´··············search·´ ´·········································*/
+short       yX11_win_count          (void);
+short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yX11_win_by_winid       (long a_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yX11_win_verify         (long a_winid);
+/*········´ ´················DONE·´ ´·········································*/
 
 
 /*---(act on current)-----------------*/
@@ -130,9 +139,6 @@ char        yX11_win_save           (void);
 char        yX11_win_push           (int x, int y, int w, int t);
 char        yX11_win_pop            (void);
 
-char        yX11_win_by_cursor      (char a_move, long *r_id, char *r_desk, char *r_title, char *r_type, char *r_curr, short *r_left, short *r_topp, char *a_scrn, char *a_locn, short *r_wide, short *r_tall, char *a_size);
-long        yX11_win_current        (char *a_name, char *a_desk);
-char        yX11_win_verify         (long a_win);
 long        yX11_win_find           (char *a_regex, char *a_name, int *a_count);
 
 char        yX11_win_bring          (long a_win);

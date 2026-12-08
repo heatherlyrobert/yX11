@@ -210,7 +210,7 @@ yx11_loc_by_size        (short a_wide, short a_tall, char *r_desc)
       return toupper (s_sizes [i].abbr);
    }
    /*---(complete)-----------------------*/
-   return '·';
+   return '´';
 }
 
 char
@@ -218,14 +218,14 @@ yx11_loc_by_locn        (char a_size, short a_left, short a_topp, char *r_desc, 
 {
    /*---(locals)-----------+-----+-----+-*/
    int         i           =    0;
-   char        x_size      =  '·';
-   char        x_abbr      =  '·';
-   char        x_scrn      =  '·';
+   char        x_size      =  '´';
+   char        x_abbr      =  '´';
+   char        x_scrn      =  '´';
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(default)------------------------*/
    if (r_desc != NULL)  ystrlcpy (r_desc, "", LEN_LABEL);
-   if (r_scrn != NULL)  *r_scrn = '·';
+   if (r_scrn != NULL)  *r_scrn = '´';
    /*---(prepare)------------------------*/
    x_size = tolower (a_size);
    DEBUG_DESK   yLOG_char    ("x_size"    , x_size);

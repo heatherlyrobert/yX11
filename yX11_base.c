@@ -37,6 +37,10 @@
 
 
 
+char   unit_answer [LEN_RECD] = "";
+char   G_print     [LEN_RECD] = "";
+
+
 Display       *YX_DISP;
 int            YX_SCRN;
 Window         YX_BASE;
@@ -510,5 +514,6 @@ yX11_focus            (void)
 /*====================------------------------------------====================*/
 static void      o___UNITTEST________________o (void) {;}
 
-char   unit_answer [LEN_RECD];
+
+
 

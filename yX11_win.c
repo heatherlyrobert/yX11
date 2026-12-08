@@ -52,28 +52,29 @@
 typedef struct cWINS tWINS;
 static struct cWINS {
    /*---(reference)---------*/
-   long        id;
+   long        wi_winid;                    /* system's window id             */
+   char        wi_hex         [LEN_TERSE];  /* window's id in hex             */
    /*---(key data)----------*/
-   char        desk;
-   char        title       [LEN_FULL];
-   char        curr;
-   char        type;                    /* window use based on title          */
+   char        wi_title       [LEN_FULL];   /* window's current title         */
+   char        wi_curr;                     /* is window the current focus    */
+   char        wi_type;                     /* window use based on title      */
    /*---(position)----------*/
-   short       left;
-   short       topp;
-   short       wide;
-   short       tall;
-   char        size;
-   char        scrn;
-   char        locn;
+   char        wi_desk;                     /* window's current desktop       */
+   short       wi_left;                     /* leftmost corner position       */
+   short       wi_topp;                     /* topmost corner position        */
+   char        wi_scrn;                     /* top or bottom screen           */
+   char        wi_locn;                     /* standard screen positions      */
+   short       wi_wide;                     /* window's width                 */
+   short       wi_tall;                     /* window's height                */
+   char        wi_size;                     /* standard screen sizes          */
    /*---(done)--------------*/
 };
-static tWINS s_wins  [MAX_WINS];
-int          s_nwin       = 0;  /* public to assist unit testing    */
+static tWINS S_wins  [MAX_WINS];
+static int   S_nwin       = 0;  /* total count                  */
+static int   S_cwin       = 0;  /* current position                 */
 
 
 
-static char s_print     [LEN_RECD]  = "";
 
 
 
@@ -83,6 +84,31 @@ static char s_print     [LEN_RECD]  = "";
 static void      o___PROGRAM_________________o (void) {;}
 
 char
+yx11_win__wipe          (int n)
+{
+   char        rce         =  -10;
+   --rce;  if (n < 0)           return rce;
+   --rce;  if (n >= MAX_WINS)  return rce;
+   /*---(reference)------*/
+   S_wins [n].wi_winid     =  0;
+   S_wins [n].wi_hex   [0] = '\0';
+   S_wins [n].wi_title [0] = '\0';
+   S_wins [n].wi_curr      = '´';
+   S_wins [n].wi_type      = '´';
+   /*---(position)-------*/
+   S_wins [n].wi_desk      =  0;
+   S_wins [n].wi_left      =  0;
+   S_wins [n].wi_topp      =  0;
+   S_wins [n].wi_scrn      = '´';
+   S_wins [n].wi_locn      = '´';
+   S_wins [n].wi_wide      =  0;
+   S_wins [n].wi_tall      =  0;
+   S_wins [n].wi_size      = '´';
+   /*---(done)-----------*/
+   return 0;
+}
+
+char
 yx11_win_purge          (void)
 {
    /*---(locals)-----------+-----+-----+-*/
@@ -90,23 +116,24 @@ yx11_win_purge          (void)
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_senter  (__FUNCTION__);
    /*---(initialize)---------------------*/
-   s_nwin = 0;
+   S_nwin = 0;
    for (i = 0; i < MAX_WINS; ++i) {
+      yx11_win__wipe (i);
       /*---(reference)------*/
-      s_wins [i].id        = -1;
-      /*---(key data)-------*/
-      s_wins [i].desk      = -1;
-      s_wins [i].title [0] = '\0';
-      s_wins [i].curr      = '·';
-      s_wins [i].type      = '·';
+      /*> S_wins [i].wi_winid     =  0;                                               <* 
+       *> S_wins [i].wi_hex   [0] = '\0';                                             <* 
+       *> S_wins [i].wi_title [0] = '\0';                                             <* 
+       *> S_wins [i].wi_curr      = '´';                                              <* 
+       *> S_wins [i].wi_type      = '´';                                              <*/
       /*---(position)-------*/
-      s_wins [i].left      = -1;
-      s_wins [i].topp      = -1;
-      s_wins [i].wide      = -1;
-      s_wins [i].tall      = -1;
-      s_wins [i].size      = '·';
-      s_wins [i].scrn      = '·';
-      s_wins [i].locn      = '·';
+      /*> S_wins [i].wi_desk      =  0;                                               <* 
+       *> S_wins [i].wi_left      =  0;                                               <* 
+       *> S_wins [i].wi_topp      =  0;                                               <* 
+       *> S_wins [i].wi_scrn      = '´';                                              <* 
+       *> S_wins [i].wi_locn      = '´';                                              <* 
+       *> S_wins [i].wi_wide      =  0;                                               <* 
+       *> S_wins [i].wi_tall      =  0;                                               <* 
+       *> S_wins [i].wi_size      = '´';                                              <*/
       /*---(done)-----------*/
    }
    /*---(complete)-----------------------*/
@@ -137,11 +164,166 @@ yx11_win_init           (void)
 static void      o___INVENTORY_______________o (void) {;}
 
 char
-yx11_win__type            (cchar *a_title)
+yx11_win__type          (char a_title [LEN_FULL])
 {
-   if (a_title == NULL)  return '·';
+   if (a_title == NULL)  return '´';
    if (strstr (a_title, "VIM") != NULL)  return 'v';
-   return '·';
+   return '´';
+}
+
+char
+yx11_win__parse         (char a_recd [LEN_RECD])
+{
+   /*---(locals)-----------+-----+-----+-*/
+   char        rce         =  -10;
+   char        rc          =    0;
+   char        x_recd      [LEN_RECD]  = "";
+   int         x_len       =    0;
+   char       *p           = NULL;
+   char       *q           = " ";
+   char       *r           = NULL;
+   double      x_val       =  0.0;
+   int         l           =    0;
+   char        c           =    0;
+   int         n           =    0;
+   char        x_new       =  '-';
+   int         x_winid     =    0;
+   char        x_hex       [LEN_TERSE] = "";
+   short       x_desk, x_left, x_topp, x_wide, x_tall;
+   char        x_title     [LEN_FULL]  = "";
+   /*---(header)-------------------------*/
+   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
+   /*---(prepare)------------------------*/
+   ystrlcpy (x_recd, a_recd, LEN_RECD);
+   DEBUG_DESK   yLOG_info    ("x_recd"    , x_recd);
+   x_len = strlen (x_recd);
+   DEBUG_DESK   yLOG_value   ("x_len"     , x_len);
+   p = strtok_r (x_recd, q, &r);
+   DEBUG_DESK   yLOG_point   ("p"         , p);
+   /*---(walk fields)--------------------*/
+   while (p != NULL) {
+      /*---(prepare)---------------------*/
+      DEBUG_DESK   yLOG_info    ("p"         , p);
+      ++c;
+      /*---(convert)---------------------*/
+      --rce;  switch (c) {
+      case 1 :  /*·················· window id */
+         DEBUG_DESK   yLOG_note    ("hexidecimal input");
+         rc = yconv_2hex (p, NULL, &x_val);
+         DEBUG_DESK   yLOG_value   ("2hex"      , rc);
+         if (rc < 0) {
+            DEBUG_DESK   yLOG_note    ("string was proper hexidecimal");
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         DEBUG_DESK   yLOG_value   ("x_val"     , x_val);
+         break;
+      case 2 : case 3 : case 4 :
+      case 5 : case 6 :  /*········ desk, left, topp, wide, tall */
+         DEBUG_DESK   yLOG_note    ("number as string");
+         x_val = atoi (p);
+         DEBUG_DESK   yLOG_value   ("x_val"     , x_val);
+         if (x_val == 0.0 && strcmp (p, "0") != 0) {
+            DEBUG_DESK   yLOG_note    ("string was not numeric");
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         DEBUG_DESK   yLOG_value   ("x_val"     , x_val);
+         break;
+      case 7 :  /*················· machine, title */
+         DEBUG_DESK   yLOG_note    ("string");
+         x_val = 0;
+         break;
+      }
+      /*---(save)------------------------*/
+      switch (c) {
+      case 1 :
+         n = yX11_win_verify (x_val);
+         DEBUG_DESK   yLOG_value   ("verify"    , n);
+         if (n < 0) {
+            DEBUG_DESK   yLOG_note    ("new window");
+            x_new = 'y';
+            n = S_nwin;
+         } else {
+            DEBUG_DESK   yLOG_note    ("existing window");
+            x_new = '-';
+         }
+         DEBUG_DESK   yLOG_value   ("n"         , n);
+         x_winid = x_val;
+         rc = yconv_4hex (0, x_val, LEN_TERSE, 'f', '0', x_hex);
+         ystrldchg (x_hex, '0', '·', LEN_LABEL);
+         DEBUG_DESK   yLOG_value   ("4hex"      , rc);
+         DEBUG_DESK   yLOG_info    ("wi_hex"    , x_hex);
+      case 2 :
+         if (x_val < 0 || x_val > 7) {
+            DEBUG_DESK   yLOG_note    ("had to fix desktop number");
+            x_val = 0;
+         }
+         x_desk = x_val;
+         break;
+      case 3 :
+         x_left = x_val;   break;
+      case 4 :
+         x_topp = x_val;   break;
+      case 5 :
+         x_wide = x_val;   break;
+      case 6 :
+        x_tall = x_val;   break;
+      case 7 :
+         l = strlen (p);
+         DEBUG_DESK   yLOG_value   ("l"         , l);
+         p += l + 1;
+         if (p > x_recd + x_len) {
+            DEBUG_DESK   yLOG_note    ("no room for window title");
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         DEBUG_DESK   yLOG_value   ("l"         , l);
+         ystrltrim (p, ySTR_BOTH, LEN_RECD);
+         l = strlen (p);
+         DEBUG_DESK   yLOG_value   ("l"         , l);
+         if (l <= 0) {
+            DEBUG_DESK   yLOG_note    ("only spaces where title should be");
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         ystrlcpy (x_title, p, LEN_FULL);
+         break;
+      }
+      /*---(next)------------------------*/
+      if (c >= 7)  break;
+      p = strtok_r (NULL  , q, &r);
+      DEBUG_DESK   yLOG_point   ("p"         , p);
+      /*---(done)------------------------*/
+   }
+   /*---(check for trouble)--------------*/
+   DEBUG_DESK   yLOG_value   ("c"         , c);
+   --rce;  if (c < 7) {
+      DEBUG_DESK   yLOG_note    ("string was not numeric");
+      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+      return rce;
+   }
+   /*---(save data)----------------------*/
+   S_wins [n].wi_winid = x_winid;
+   ystrlcpy (S_wins [n].wi_hex, x_hex, LEN_TERSE);
+   S_wins [n].wi_desk  = x_desk;
+   S_wins [n].wi_left  = x_left;
+   S_wins [n].wi_topp  = x_topp;
+   S_wins [n].wi_wide  = x_wide;
+   S_wins [n].wi_tall  = x_tall;
+   ystrlcpy (S_wins [n].wi_title, x_title, LEN_FULL);
+   /*---(calculated items)---------------*/
+   S_wins [n].wi_type =  yx11_win__type (p);
+   S_wins [n].wi_size =  yx11_loc_by_size (S_wins [n].wi_wide, S_wins [n].wi_tall, NULL);
+   S_wins [n].wi_locn =  yx11_loc_by_locn (S_wins [n].wi_size, S_wins [n].wi_left, S_wins [n].wi_topp, NULL, &(S_wins [n].wi_scrn));
+   /*---(add to desktop)-----------------*/
+   yx11_desk_addwin (S_wins [n].wi_desk);
+   DEBUG_DESK   yLOG_char    ("x_new"     , x_new);
+   if (x_new == 'y')   ++S_nwin;
+   DEBUG_DESK   yLOG_value   ("s_nwin"    , S_nwin);
+   /*---(complete)-----------------------*/
+   DEBUG_DESK   yLOG_exit    (__FUNCTION__);
+   return 1;
 }
 
 char
@@ -150,73 +332,85 @@ yx11_win_inventory      (char a_real)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
+   char        x_file      [LEN_HUND]  = "";
+   char        x_cmd       [LEN_HUND]  = "";
    FILE       *f           = NULL;
    char        x_recd      [LEN_RECD]  = "";
    char        t           [LEN_LABEL] = "";
    int         i           =    0;
    int         x_len       =    0;
    double      x_val       =  0.0;
-   char       *p           = NULL;
-   char       *q           = " ";
-   char       *r           = NULL;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(initialize)---------------------*/
    yx11_win_purge  ();
    /*---(generate data)------------------*/
    if (a_real == 'y') {
-      system ("chmod 0666 /tmp/yX11_windows.txt 2>&1  > /dev/null");
-      rc = system ("wmctrl -G -l > /tmp/yX11_windows.txt");
+      ystrlcpy (x_file, YX_WINDOWS, LEN_HUND);
+      snprintf (x_cmd , LEN_HUND, "chmod 0666 %s  > /dev/null  2>&1", x_file);
+      system   (x_cmd);
+      snprintf (x_cmd , LEN_HUND, "wmctrl -G -l > %s  2> /dev/null" , x_file);
+      system   (x_cmd);
+   } else {
+      ystrlcpy (x_file, YX_UWINDOWS, LEN_HUND);
    }
    /*---(open)---------------------------*/
-   f = fopen ("/tmp/yX11_windows.txt", "rt");
-   DEBUG_DESK   yLOG_point   ("fopen"     , f);
-   --rce;  if (f == NULL) {
+   rc = yENV_open (x_file, "", 'r', &f);
+   DEBUG_DESK   yLOG_value   ("open"      , rc);
+   DEBUG_DESK   yLOG_point   ("f"         , f);
+   --rce;  if (rc < 0 || f == NULL) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(read and inventory)-------------*/
    i = 0;
    while (1) {
-      fgets (x_recd, LEN_RECD, f);
-      if (feof (f))     break;
-      x_len = strlen (x_recd);
-      if (x_len < 10)  continue;
-      if (x_recd [x_len - 1] == '\n')   x_recd [--x_len] = '\0';
-      DEBUG_DESK   yLOG_complex ("x_recd"    , "%d) %2d[%s]", s_nwin, x_len, x_recd);
-      if (x_len < 20)  continue;
-      p = strtok_r (x_recd, q, &r);
-      yconv_2hex (NULL, p, &x_val);
-      s_wins [s_nwin].id = x_val;
-      DEBUG_DESK   yLOG_value   ("id"        , s_wins [s_nwin].id);
-      p = strtok_r (NULL  , q, &r);
-      s_wins [s_nwin].desk = atoi (p);
-      DEBUG_DESK   yLOG_value   ("desk"      , s_wins [s_nwin].desk);
-      p = strtok_r (NULL  , q, &r);
-      s_wins [s_nwin].left = atoi (p);
-      DEBUG_DESK   yLOG_value   ("left"      , s_wins [s_nwin].left);
-      p = strtok_r (NULL  , q, &r);
-      s_wins [s_nwin].topp = atoi (p);
-      p = strtok_r (NULL  , q, &r);
-      s_wins [s_nwin].wide = atoi (p);
-      p = strtok_r (NULL  , q, &r);
-      s_wins [s_nwin].tall = atoi (p);
-      p = strtok_r (NULL  , q, &r);
-      x_len = strlen (p);
-      p += x_len + 1;
-      ystrltrim (p, ySTR_BOTH, LEN_RECD);
-      ystrlcpy (s_wins [s_nwin].title, p, LEN_FULL);
-      s_wins [s_nwin].type =  yx11_win__type (p);
-      s_wins [s_nwin].size =  yx11_loc_by_size (s_wins [s_nwin].wide, s_wins [s_nwin].tall, NULL);
-      s_wins [s_nwin].locn =  yx11_loc_by_locn (s_wins [s_nwin].size, s_wins [s_nwin].left, s_wins [s_nwin].topp, NULL, &(s_wins [s_nwin].scrn));
-      DEBUG_DESK   yLOG_complex ("result"    , "%d %10.10x %2d %s", s_nwin, s_wins [s_nwin].id, s_wins [s_nwin].desk, s_wins  [s_nwin].title);
-      yx11_desk_addwin (s_wins [s_nwin].desk);
-      ++s_nwin;
+      /*---(read and filter)-------------*/
+      rc = yENV_read (f, '-', '-', '-', '-', NULL, NULL, x_recd, NULL, &x_len);
+      DEBUG_DESK   yLOG_value   ("read"      , rc);
+      if (rc <  0) {
+         DEBUG_DESK   yLOG_note    ("trouble reading");
+         break;
+      }
+      if (rc == RC_DONE) {
+         DEBUG_DESK   yLOG_note    ("end-of-file");
+         break;
+      }
+      DEBUG_DESK   yLOG_complex ("x_recd"    , "%d) %2d[%s]", S_nwin, x_len, x_recd);
+      /*---(parse)-----------------------*/
+      /*> p = strtok_r (x_recd, q, &r);                                                                                                                                <* 
+       *> yconv_2hex (NULL, p, &x_val);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_winid = x_val;                                                                                                                            <* 
+       *> DEBUG_DESK   yLOG_value   ("id"        , S_wins [S_nwin].wi_winid);                                                                                          <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_desk = atoi (p);                                                                                                                          <* 
+       *> DEBUG_DESK   yLOG_value   ("desk"      , S_wins [S_nwin].wi_desk);                                                                                           <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_left = atoi (p);                                                                                                                          <* 
+       *> DEBUG_DESK   yLOG_value   ("left"      , S_wins [S_nwin].wi_left);                                                                                           <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_topp = atoi (p);                                                                                                                          <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_wide = atoi (p);                                                                                                                          <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> S_wins [S_nwin].wi_tall = atoi (p);                                                                                                                          <* 
+       *> p = strtok_r (NULL  , q, &r);                                                                                                                                <* 
+       *> x_len = strlen (p);                                                                                                                                          <* 
+       *> p += x_len + 1;                                                                                                                                              <* 
+       *> ystrltrim (p, ySTR_BOTH, LEN_RECD);                                                                                                                          <* 
+       *> ystrlcpy (S_wins [S_nwin].wi_title, p, LEN_FULL);                                                                                                            <* 
+       *> S_wins [S_nwin].wi_type =  yx11_win__type (p);                                                                                                               <* 
+       *> S_wins [S_nwin].wi_size =  yx11_loc_by_size (S_wins [S_nwin].wi_wide, S_wins [S_nwin].wi_tall, NULL);                                                        <* 
+       *> S_wins [S_nwin].wi_locn =  yx11_loc_by_locn (S_wins [S_nwin].wi_size, S_wins [S_nwin].wi_left, S_wins [S_nwin].wi_topp, NULL, &(S_wins [S_nwin].wi_scrn));   <* 
+       *> DEBUG_DESK   yLOG_complex ("result"    , "%d %10.10x %2d %s", S_nwin, S_wins [S_nwin].wi_winid, S_wins [S_nwin].wi_desk, S_wins  [S_nwin].wi_title);         <* 
+       *> yx11_desk_addwin (S_wins [S_nwin].wi_desk);                                                                                                                  <* 
+       *> ++S_nwin;                                                                                                                                                    <*/
    }
    /*---(close)--------------------------*/
-   rc = fclose (f);
+   rc = yENV_close (&f);
    DEBUG_DESK   yLOG_value   ("fclose"    , rc);
-   --rce;  if (rc < 0) {
+   DEBUG_DESK   yLOG_point   ("f"         , f);
+   --rce;  if (rc < 0 || f != NULL) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
@@ -250,7 +444,7 @@ yx11_win_current        (char a_real)
    }
    /*---(open)---------------------------*/
    f = fopen ("/tmp/yX11_active.txt", "rt");
-   DEBUG_DESK   yLOG_point   ("fopen"     , f);
+   yLOG_point   ("fopen"     , f);
    --rce;  if (f == NULL) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
@@ -274,15 +468,15 @@ yx11_win_current        (char a_real)
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
-   for (i = 0; i < s_nwin; ++i)  s_wins [i].curr = '·';
+   for (i = 0; i < S_nwin; ++i)  S_wins [i].wi_curr = '·';
    /*---(mark window)--------------------*/
-   for (i = 0; i < s_nwin; ++i) {
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, s_wins [i].id, s_wins [i].desk, s_wins  [i].title);
-      if (s_wins [i].id != x_id)    continue;
-      s_wins [i].curr = '*';
+   for (i = 0; i < S_nwin; ++i) {
+      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, S_wins [i].wi_winid, S_wins [i].wi_desk, S_wins  [i].wi_title);
+      if (S_wins [i].wi_winid != x_id)    continue;
+      S_wins [i].wi_curr = '*';
       break;
    }
-   --rce;  if (i == s_nwin) {
+   --rce;  if (i == S_nwin) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
@@ -292,7 +486,7 @@ yx11_win_current        (char a_real)
 }
 
 long
-yX11_win_current        (char *a_name, char *a_desk)
+yX11_win_current        (char r_title [LEN_FULL], char *r_desk)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -301,177 +495,283 @@ yX11_win_current        (char *a_name, char *a_desk)
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(prepare)------------------------*/
-   if (a_name != NULL)  ystrlcpy (a_name, "", LEN_LABEL);
-   if (a_desk != NULL)  *a_desk = -1;
+   if (r_title != NULL)  ystrlcpy (r_title, "", LEN_LABEL);
+   if (r_desk != NULL)  *r_desk = -1;
    yx11_full_refresh  ('y');
-   DEBUG_DESK   yLOG_value   ("s_nwin"    , s_nwin);
+   DEBUG_DESK   yLOG_value   ("S_nwin"    , S_nwin);
    /*---(search)-------------------------*/
-   for (i = 0; i < s_nwin; ++i) {
+   for (i = 0; i < S_nwin; ++i) {
       /*---(filter)----------------------*/
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, s_wins [i].id, s_wins [i].desk, s_wins  [i].title);
-      if (s_wins [i].curr != '*')  continue;
+      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, S_wins [i].wi_winid, S_wins [i].wi_desk, S_wins  [i].wi_title);
+      if (S_wins [i].wi_curr != '*')  continue;
       /*---(found)-----------------------*/
       DEBUG_DESK   yLOG_note    ("FOUND");
-      if (a_name != NULL)  ystrlcpy (a_name, s_wins [i].title, LEN_LABEL);
-      if (a_desk != NULL)  *a_desk = s_wins [i].desk;
+      if (r_title != NULL)  ystrlcpy (r_title, S_wins [i].wi_title, LEN_LABEL);
+      if (r_desk != NULL)  *r_desk = S_wins [i].wi_desk;
       DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-      return s_wins [i].id;
+      return S_wins [i].wi_winid;
    }
    /*---(trouble)------------------------*/
    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
    return rce;
 }
 
-char
-yX11_win_by_cursor      (char a_move, long *r_id, char *r_desk, char *r_title, char *r_type, char *r_curr, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size)
+
+
+/*====================------------------------------------====================*/
+/*===----                   searching and finding                      ----===*/
+/*====================------------------------------------====================*/
+static void      o___SEARCH__________________o (void) {;}
+
+short  yX11_win_count   (void)  { return S_nwin; }
+
+short
+yx11_win__search        (char a_type, char a_dir, long a_winid, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL])
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
-   char        rc          =    0;
-   char        t           [LEN_FULL]  = "";
-   char        x_orig      [LEN_LABEL] = "";
-   long        x           =    0;
-   static char n           =    0;
-   char        m           =   -1;
-   char        x_tries     =    0;
+   short       c           =   -1;
+   int         i           =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("args"      , "%c, %p, %p", a_move, r_title, r_id);
-   /*---(prepare)------------------------*/
-   if (r_id    != NULL)  *r_id   = -1;
-   if (r_desk  != NULL)  *r_desk = -1;
+   /*---(default)------------------------*/
+   if (r_winid != NULL)  *r_winid = -1;
+   if (r_desk  != NULL)  *r_desk  = -1;
    if (r_title != NULL)  ystrlcpy (r_title, "", LEN_FULL);
-   if (r_type  != NULL)  *r_type = '·';
-   if (r_curr  != NULL)  *r_curr = '·';
-   if (r_left  != NULL)  *r_left = -1;
-   if (r_topp  != NULL)  *r_topp = -1;
-   if (r_scrn  != NULL)  *r_scrn = '·';
-   if (r_locn  != NULL)  *r_locn = '·';
-   if (r_wide  != NULL)  *r_wide = -1;
-   if (r_tall  != NULL)  *r_tall = -1;
-   if (r_size  != NULL)  *r_size = '·';
-   /*---(prepare)------------------------*/
-   DEBUG_DESK   yLOG_value   ("s_nwin"    , s_nwin);
+   if (r_type  != NULL)  *r_type  = '·';
+   if (r_focus != NULL)  *r_focus = '·';
+   if (r_left  != NULL)  *r_left  = -1;
+   if (r_topp  != NULL)  *r_topp  = -1;
+   if (r_scrn  != NULL)  *r_scrn  = '·';
+   if (r_locn  != NULL)  *r_locn  = '·';
+   if (r_wide  != NULL)  *r_wide  = -1;
+   if (r_tall  != NULL)  *r_tall  = -1;
+   if (r_size  != NULL)  *r_size  = '·';
+   if (d_entry != NULL)  strcpy (d_entry, "");
+   /*---(quick-out)----------------------*/
+   DEBUG_DESK   yLOG_value   ("S_nwin"    , S_nwin);
+   --rce;  if (S_nwin == 0) {
+      if (d_entry != NULL) strcpy (d_entry, "(empty)");
+      DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
+      return rce;
+   }
    /*---(cursoring)----------------------*/
-   switch (a_move) {
-   case YDLST_HEAD :
-      DEBUG_DESK   yLOG_note    ("move to first");
-      n = 0;
-      break;
-   case YDLST_NEXT :
-      DEBUG_DESK   yLOG_note    ("move to next");
-      ++n;
-      break;
-   case YDLST_CURR :
-      DEBUG_DESK   yLOG_note    ("move to current");
-      break;
-   case YDLST_PREV :
-      DEBUG_DESK   yLOG_note    ("move to previous");
-      --n;
-      break;
-   case YDLST_TAIL :
-      DEBUG_DESK   yLOG_note    ("move to last");
-      n = s_nwin - 1;
-      break;
-   default  :
-      DEBUG_DESK   yLOG_note    ("move not understood");
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+   --rce;  if (a_type == '>') {
+      DEBUG_DESK   yLOG_char    ("a_dir"     , a_dir);
+      c = S_cwin;
+      DEBUG_CONF    yLOG_value   ("c"         , c);
+      switch (a_dir) {
+      case YDLST_HEAD  : case YDLST_DHEAD :
+         DEBUG_CONF    yLOG_note    ("go to head");
+         c = 0;            break;
+      case YDLST_PREV  : case YDLST_DPREV :
+         DEBUG_CONF    yLOG_note    ("go to next");
+         --c;              break;
+      case YDLST_CURR  : case YDLST_DCURR :
+         DEBUG_CONF    yLOG_note    ("stay at current");
+         break;
+      case YDLST_NEXT  : case YDLST_DNEXT :
+         DEBUG_CONF    yLOG_note    ("go to prev");
+         ++c;              break;
+      case YDLST_TAIL  : case YDLST_DTAIL :
+         DEBUG_CONF    yLOG_note    ("go to tail");
+         c = S_nwin - 1;   break;
+      default  :
+         DEBUG_DESK   yLOG_note    ("move not understood");
+         DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      DEBUG_CONF    yLOG_value   ("c"         , c);
+      /*---(check limits)----------------*/
+      if (c < 0) {
+         DEBUG_CONF    yLOG_note    ("attempted to go before head");
+         if (d_entry != NULL) strcpy (d_entry, "(underrun)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      if (c >= MAX_WINS) {
+         DEBUG_CONF    yLOG_note    ("attempted to go after max");
+         if (d_entry != NULL) strcpy (d_entry, "(overrun)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      if (c >= S_nwin) {
+         DEBUG_CONF    yLOG_note    ("attempted to go after tail");
+         if (d_entry != NULL) strcpy (d_entry, "(n/a)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+   }
+   /*---(by window id)-------------------*/
+   else if (a_type == 'w') {
+      DEBUG_CONF    yLOG_value   ("a_winid"   , a_winid);
+      c = -1;
+      for (i = 0; i < S_nwin; ++i) {
+         if (S_wins [i].wi_winid != a_winid)    continue;
+         c  = i;
+         break;
+      }
+      DEBUG_CONF    yLOG_value   ("c"         , c);
+      --rce;  if (c < 0) {
+         if (d_entry != NULL) strcpy (d_entry, "(n/a)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+   }
+   /*---(trouble)------------------------*/
+   else {
+      DEBUG_CONF    yLOG_note    ("no viable search type provided");
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
-   /*---(range checking)-----------------*/
-   DEBUG_DESK   yLOG_value   ("requested" , n);
-   --rce;  if (n < 0) {
-      DEBUG_DESK   yLOG_note    ("before start, updated to head");
-      n = 0;
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
-      return rce;
-   }
-   --rce;  if (n >= s_nwin) {
-      DEBUG_DESK   yLOG_note    ("before after end, updated to tail");
-      n = s_nwin - 1;
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
-      return rce;
-   }
+   /*---(save position)------------------*/
+   S_cwin  = c;
    /*---(save-back)----------------------*/
-   if (r_id    != NULL)  *r_id   = s_wins [n].id;
-   if (r_desk  != NULL)  *r_desk = s_wins [n].desk;
-   if (r_title != NULL)  ystrlcpy (r_title, s_wins [n].title, LEN_FULL);
-   if (r_type  != NULL)  *r_type = s_wins [n].type;
-   if (r_curr  != NULL)  *r_curr = s_wins [n].curr;
-   if (r_left  != NULL)  *r_left = s_wins [n].left;
-   if (r_topp  != NULL)  *r_topp = s_wins [n].topp;
-   if (r_scrn  != NULL)  *r_scrn = s_wins [n].scrn;
-   if (r_locn  != NULL)  *r_locn = s_wins [n].locn;
-   if (r_wide  != NULL)  *r_wide = s_wins [n].wide;
-   if (r_tall  != NULL)  *r_tall = s_wins [n].tall;
-   if (r_size  != NULL)  *r_size = s_wins [n].size;
+   if (r_winid != NULL)  *r_winid = S_wins [c].wi_winid;
+   if (r_desk  != NULL)  *r_desk  = S_wins [c].wi_desk;
+   if (r_title != NULL)  ystrlcpy (r_title, S_wins [c].wi_title, LEN_FULL);
+   if (r_type  != NULL)  *r_type  = S_wins [c].wi_type;
+   if (r_focus != NULL)  *r_focus = S_wins [c].wi_curr;
+   if (r_left  != NULL)  *r_left  = S_wins [c].wi_left;
+   if (r_topp  != NULL)  *r_topp  = S_wins [c].wi_topp;
+   if (r_scrn  != NULL)  *r_scrn  = S_wins [c].wi_scrn;
+   if (r_locn  != NULL)  *r_locn  = S_wins [c].wi_locn;
+   if (r_wide  != NULL)  *r_wide  = S_wins [c].wi_wide;
+   if (r_tall  != NULL)  *r_tall  = S_wins [c].wi_tall;
+   if (r_size  != NULL)  *r_size  = S_wins [c].wi_size;
+   if (d_entry != NULL)  ystrlcpy (d_entry, yx11_win_entry (c) , LEN_HALF);
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return n;
+   return c;
 }
 
-char
-yx11_win__verify        (long a_win)
+short
+yX11_win_by_cursor      (char a_dir, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL])
+{
+   return yx11_win__search ('>', a_dir, -1, r_winid, r_title, r_type, r_focus, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, d_entry);
+}
+
+char*
+yx11_win_by_cursor_dir (char a_dir)
+{
+   yx11_win__search ('>', a_dir, -1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
+   return G_print;
+}
+
+short
+yX11_win_by_winid       (long a_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL])
+{
+   return yx11_win__search ('w', -1, a_winid, NULL, r_title, r_type, r_focus, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, d_entry);
+}
+
+char*
+yx11_win_by_winid_dir   (long a_winid)
+{
+   return yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
+   return G_print;
+}
+
+short
+yX11_win_verify         (long a_winid)
+{
+   return yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+}
+
+
+
+/*====================------------------------------------====================*/
+/*===----                    debugging output                          ----===*/
+/*====================------------------------------------====================*/
+static void      o___DEBUGGING_______________o (void) {;}
+
+char*
+yx11_win__entry         (char a_type, int n)
 {
    /*---(locals)-----------+-----+-----+-*/
-   char        rce         =  -10;
-   int         i           =    0;
-   char        n           =    0;
-   /*---(header)-------------------------*/
-   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   /*---(prepare)------------------------*/
-   yx11_full_refresh  ('y');
-   DEBUG_DESK   yLOG_value   ("s_nwin"    , s_nwin);
-   /*---(search)-------------------------*/
-   for (i = 0; i < s_nwin; ++i) {
-      /*---(filter)----------------------*/
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, s_wins [i].id, s_wins [i].desk, s_wins  [i].title);
-      if (s_wins [i].id != a_win)  continue;
-      /*---(found)-----------------------*/
-      DEBUG_DESK   yLOG_note    ("FOUND");
-      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-      return i;
+   char        x_temp      [LEN_HALF]  = "";
+   char        x_num       [LEN_SHORT] = "";
+   char        x_winid     [LEN_LABEL] = "";
+   char        x_hex       [LEN_TERSE] = "";
+   char        x_title     [LEN_DESC]  = "";
+   char        x_left      [LEN_SHORT] = "";
+   char        x_topp      [LEN_SHORT] = "";
+   char        x_wide      [LEN_SHORT] = "";
+   char        x_tall      [LEN_SHORT] = "";
+   /*---(defenses)-----------------------*/
+   if (n <  -2)        return "(underflow)";
+   if (n >= S_nwin)    return "(n/a)";
+   if (n >= MAX_WINS)  return "(overflow)";
+   /*---(helpers)------------------------*/
+   if (n == -2) {
+      if (a_type == '-')  return "nu  ---------winid hex------   title------------------------- C T   D left topp S L wide tall Z  Ï";
+      else                return "nu § ---------winid § hex------ § title------------------------- § C § T § left § topp § S § L § wide § tall § Z § ";
    }
-   /*---(trouble)------------------------*/
-   DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
-   return rce;
+   if (n == -1) {
+      if (a_type == '-')  return "´·  ·············- ´········   ´····························· ´ ´   ´ ···- ···- ´ ´ ···- ···- ´  Ï";
+      else                return "´· § ·············- § ´········ § ´····························· § ´ § ´ § ´ § ···- § ···- § ´ § ´ § ···- § ···- § ´ § ";
+   }
+   /*---(identification)-----------------*/
+   ystrlcpy (x_num  , yconv_padn_direct (n                     ,  2, '†', '.', '?'), LEN_SHORT);
+   ystrlcpy (x_winid, yconv_padn_direct (S_wins  [n].wi_winid  , 14, '†', '.', '*'), LEN_LABEL);
+   ystrlcpy (x_hex  , yconv_pad_direct  (S_wins  [n].wi_hex    ,  9, '†', '.', '*'), LEN_TERSE);
+   if (a_type == '-')  sprintf (x_temp, "%-2.2s  %-14.14s %-9.9s   ", x_num, x_winid, x_hex);
+   else                sprintf (x_temp, "%-2.2s § %-14.14s § %-9.9s § ", x_num, x_winid, x_hex);
+   ystrlcpy (G_print, x_temp, LEN_HALF);
+   /*---(title)--------------------------*/
+   ystrlcpy (x_title, yconv_pad_direct  (S_wins  [n].wi_title  , 30, '‡', '.', '*'), LEN_DESC);
+   if (a_type == '-')  sprintf (x_temp, "%-30.30s %c %c   ", x_title, S_wins [n].wi_curr, S_wins [n].wi_type);
+   else                sprintf (x_temp, "%-30.30s § %c § %c § ", x_title, S_wins [n].wi_curr, S_wins [n].wi_type);
+   ystrlcat (G_print, x_temp, LEN_HALF);
+   /*---(position)-----------------------*/
+   ystrlcpy (x_left , yconv_4direct     (S_wins  [n].wi_left   , 0.0, 4, '†', 'i', '0', '?', '.', '*', '0'), LEN_TERSE);
+   ystrlcpy (x_topp , yconv_4direct     (S_wins  [n].wi_topp   , 0.0, 4, '†', 'i', '0', '?', '.', '*', '0'), LEN_TERSE);
+   ystrlcpy (x_wide , yconv_4direct     (S_wins  [n].wi_wide   , 0.0, 4, '†', 'i', '0', '?', '.', '*', '0'), LEN_TERSE);
+   ystrlcpy (x_tall , yconv_4direct     (S_wins  [n].wi_tall   , 0.0, 4, '†', 'i', '0', '?', '.', '*', '0'), LEN_TERSE);
+   if (a_type == '-')  sprintf (x_temp, "%1d %-4.4s %-4.4s %c %c %-4.4s %-4.4s %c  Ï", S_wins [n].wi_desk, x_left, x_topp, S_wins [n].wi_scrn, S_wins [n].wi_locn, x_wide, x_tall, S_wins [n].wi_size);
+   else                sprintf (x_temp, "%1d § %-4.4s § %-4.4s § %c § %c § %-4.4s § %-4.4s § %c § ", S_wins [n].wi_desk, x_left, x_topp, S_wins [n].wi_scrn, S_wins [n].wi_locn, x_wide, x_tall, S_wins [n].wi_size);
+   ystrlcat (G_print, x_temp, LEN_HALF);
+   /*---(complete)-----------------------*/
+   return G_print;
 }
 
-char
-yX11_win_verify         (long a_win)
-{
-   char rc = yx11_win__verify (a_win);
-   if (rc < 0)  return 0;
-   return 1;
-}
+char*  yx11_win_titles   (void)   { return yx11_win__entry ('-', -2); }
+char*  yx11_win_empty    (void)   { return yx11_win__entry ('-', -1); }
+char*  yx11_win_entry    (int n)  { return yx11_win__entry ('-',  n); }
+
+
+
+/*====================------------------------------------====================*/
+/*===----                     data retrieval                           ----===*/
+/*====================------------------------------------====================*/
+static void      o___DATA____________________o (void) {;}
 
 char
-yX11_win_where          (long a_win, char *d, int *x, int *y, int *w, int *t)
+yX11_win_where          (long a_winid, char *r_desk, int *r_left, int *r_topp, int *r_wide, int *r_tall)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
-   char        n           =    0;
+   short       n           =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("args"      , "%ld, %p, %p, %p, %p, %p", a_win, d, x, y, w, t);
+   DEBUG_DESK   yLOG_complex ("args"      , "%ld, %p, %p, %p, %p, %p", a_winid, r_desk, r_left, r_topp, r_wide, r_tall);
    /*---(defaults)-----------------------*/
-   if (d != NULL)  *d = 0;
-   if (x != NULL)  *x = 0;
-   if (y != NULL)  *y = 0;
-   if (w != NULL)  *w = 0;
-   if (t != NULL)  *t = 0;
+   if (r_desk != NULL)  *r_desk = 0;
+   if (r_left != NULL)  *r_left = 0;
+   if (r_topp != NULL)  *r_topp = 0;
+   if (r_wide != NULL)  *r_wide = 0;
+   if (r_tall != NULL)  *r_tall = 0;
    /*---(find window)--------------------*/
-   n = yx11_win__verify (a_win);
+   n = yX11_win_verify (a_winid);
    --rce;  if (n < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(save back)-------------------*/
-   if (d != NULL)  *d = s_wins [n].desk;
-   if (x != NULL)  *x = s_wins [n].left;
-   if (y != NULL)  *y = s_wins [n].topp;
-   if (w != NULL)  *w = s_wins [n].wide;
-   if (t != NULL)  *t = s_wins [n].tall;
+   if (r_desk != NULL)  *r_desk = S_wins [n].wi_desk;
+   if (r_left != NULL)  *r_left = S_wins [n].wi_left;
+   if (r_topp != NULL)  *r_topp = S_wins [n].wi_topp;
+   if (r_wide != NULL)  *r_wide = S_wins [n].wi_wide;
+   if (r_tall != NULL)  *r_tall = S_wins [n].wi_tall;
    /*---(trouble)------------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
    return n;
@@ -489,8 +789,8 @@ yX11_win_where_unit     (long a_win)
    else              x_win = a_win;
    rc = yX11_win_where (x_win, &d, &x, &y, &w, &t);
    sprintf (p, "%10x", x_win);
-   sprintf (s_print, "X11 where        : %-12.12s  %1d  %4dx  %4dy  %4dw  %4dt", p, d, x, y, w, t);
-   return s_print;
+   sprintf (G_print, "X11 where        : %-12.12s  %1d  %4dx  %4dy  %4dw  %4dt", p, d, x, y, w, t);
+   return G_print;
 }
 
 long
@@ -523,17 +823,17 @@ yx11_win__regex         (char *a_regex, char *r_name, int *r_count)
       return rce;
    }
    /*---(check all)----------------------*/
-   --rce;  for (i = 0; i < s_nwin; ++i) {
+   --rce;  for (i = 0; i < S_nwin; ++i) {
       /*---(filter)----------------------*/
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, s_wins [i].id, s_wins [i].desk, s_wins  [i].title);
-      rc = yREGEX_filter (s_wins [i].title);
+      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, S_wins [i].wi_winid, S_wins [i].wi_desk, S_wins  [i].wi_title);
+      rc = yREGEX_filter (S_wins [i].wi_title);
       DEBUG_INPT   yLOG_value   ("exec"      , rc);
       if (rc <= 0)    continue;
       /*---(found)-----------------------*/
       DEBUG_DESK   yLOG_note    ("FOUND");
       ++c;
       if (c == 1) {
-         if (r_name != NULL)  ystrlcpy (r_name, s_wins [n].title, LEN_FULL);
+         if (r_name != NULL)  ystrlcpy (r_name, S_wins [n].wi_title, LEN_FULL);
          n = i;
       }
    }
@@ -545,7 +845,7 @@ yx11_win__regex         (char *a_regex, char *r_name, int *r_count)
    if (r_count != NULL)  *r_count = c;
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return s_wins [n].id;
+   return S_wins [n].wi_winid;
 }
 
 char
@@ -749,7 +1049,7 @@ yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color)
    DEBUG_DESK   yLOG_complex ("place"     , "%4dx, %4dy, %4dw, %4dt", x, y, w, t);
    /*---(inventory)----------------------*/
    yx11_full_refresh ('y');
-   c = s_nwin;
+   c = S_nwin;
    /*---(command)------------------------*/
    sprintf (x_pre, "Eterm --tint %-20.20s --trans", s_tints [n].tint);
    /*> sprintf (x_loc, "--desktop %d --geometry %dx%d+%d+%d", nd, w / 6 - 2, t / 10 - 2, x, y);   <*/
@@ -760,16 +1060,16 @@ yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color)
    rc = system  (x_cmd);
    DEBUG_DESK   yLOG_value   ("system"    , rc);
    /*---(sleep)--------------------------*/
-   while (c == s_nwin && x_tries < 10) {
+   while (c == S_nwin && x_tries < 10) {
       usleep (100000);  /* appears to have a update/caching delay */
       yx11_full_refresh ('y');
       ++x_tries;
    }
-   --rce;  if (c == s_nwin) {
+   --rce;  if (c == S_nwin) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
-   x_id = s_wins [s_nwin - 1].id;
+   x_id = S_wins [S_nwin - 1].wi_winid;
    DEBUG_DESK   yLOG_value   ("x_id"      , x_id);
    /*---(place)--------------------------*/
    yX11_win_exact (x_id, nd, x, y, w, t);
@@ -1104,21 +1404,21 @@ yX11__unit_win          (char *a_question, long a_num)
    yx11_full_refresh ('y');
    /*---(string testing)-----------------*/
    if      (strncmp (a_question, "count"     , 20)  == 0) {
-      snprintf (unit_answer, LEN_RECD, "WIN  count       : %d", s_nwin);
+      snprintf (unit_answer, LEN_RECD, "WIN  count       : %d", S_nwin);
    }
    else if (strncmp (a_question, "entry"     , 20)  == 0) {
-      if (a_num >= 0 && a_num < s_nwin) {
-         sprintf (s, "%2d[%-.20s]", strlen (s_wins [a_num].title), s_wins [a_num].title);
-         snprintf (unit_answer, LEN_RECD, "WIN  entry   (%2d): %-10d %c %2d %-24.24s %4dx %4dy %4dw %4dt", a_num, s_wins [a_num].id, s_wins [a_num].curr, s_wins [a_num].desk, s, s_wins [a_num].left, s_wins [a_num].topp, s_wins [a_num].wide, s_wins [a_num].tall);
+      if (a_num >= 0 && a_num < S_nwin) {
+         sprintf (s, "%2d[%-.20s]", strlen (S_wins [a_num].wi_title), S_wins [a_num].wi_title);
+         snprintf (unit_answer, LEN_RECD, "WIN  entry   (%2d): %-10d %c %2d %-24.24s %4dx %4dy %4dw %4dt", a_num, S_wins [a_num].wi_winid, S_wins [a_num].wi_curr, S_wins [a_num].wi_desk, s, S_wins [a_num].wi_left, S_wins [a_num].wi_topp, S_wins [a_num].wi_wide, S_wins [a_num].wi_tall);
       } else {
          snprintf (unit_answer, LEN_RECD, "WIN  entry   (--): -          -  -  -[]                        -x    -y    -w    -t");
       }
    }
    else if (strncmp (a_question, "where"     , 20)  == 0) {
-      n = yx11_win__verify (a_num);
+      n = yX11_win_verify (a_num);
       if (n >= 0) {
-         sprintf (s, "%2d[%-.20s]", strlen (s_wins [n].title), s_wins [n].title);
-         snprintf (unit_answer, LEN_RECD, "WIN  where       : %-10d %c %2d %-24.24s %4dx %4dy %4dw %4dt", s_wins [n].id, s_wins [n].curr, s_wins [n].desk, s, s_wins [n].left, s_wins [n].topp, s_wins [n].wide, s_wins [n].tall);
+         sprintf (s, "%2d[%-.20s]", strlen (S_wins [n].wi_title), S_wins [n].wi_title);
+         snprintf (unit_answer, LEN_RECD, "WIN  where       : %-10d %c %2d %-24.24s %4dx %4dy %4dw %4dt", S_wins [n].wi_winid, S_wins [n].wi_curr, S_wins [n].wi_desk, s, S_wins [n].wi_left, S_wins [n].wi_topp, S_wins [n].wi_wide, S_wins [n].wi_tall);
       } else {
          snprintf (unit_answer, LEN_RECD, "WIN  where       : -          -  -  -[]                        -x    -y    -w    -t");
       }

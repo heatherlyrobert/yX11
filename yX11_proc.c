@@ -174,14 +174,14 @@ yx11_proc__pass         (char a_type)
       switch (a_type) {
       case 'E' :
          s_procs [s_nproc].rpid = x_rpid;
-         rc = yEXEC_proc_data  (x_rpid, s_procs [s_nproc].pubname, s_procs [s_nproc].cmdline, &(s_procs [s_nproc].state), &(s_procs [s_nproc].ppid));
+         rc = yEXEC_proc_data  (x_rpid, s_procs [s_nproc].pubname, s_procs [s_nproc].cmdline, NULL, NULL, NULL, NULL, &(s_procs [s_nproc].state), &(s_procs [s_nproc].ppid));
          DEBUG_INPT   yLOG_value   ("proc_data" , rc);
          if (rc < 0)  continue;
          if (strcmp (s_procs [s_nproc].pubname, "Eterm") != 0)  continue;
          ++s_nproc;
          break;
       case 'b' :
-         rc = yEXEC_proc_data  (x_rpid, x_pubname, NULL, NULL, &x_ppid);
+         rc = yEXEC_proc_data  (x_rpid, x_pubname, NULL, NULL, NULL, NULL, NULL, NULL, &x_ppid);
          if (strcmp (x_pubname, "bash") != 0)  continue;
          printf ("%d, %s\n", x_rpid, x_pubname);
          for (i = 0; i < s_nproc; ++i) {
