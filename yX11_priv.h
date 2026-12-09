@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1m"
-#define     P_VERTXT    "biult improved win search, entry, debug, and parsing (unit-tested)"
+#define     P_VERNUM    "1.1n"
+#define     P_VERTXT    "biult full searches and shared data (unit-testing started)"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -259,19 +259,23 @@ char        yx11_win__wipe          (int n);
 char        yx11_win_purge          (void);
 char        yx11_win_init           (void);
 /*········´ ´···········inventory·´ ´·········································*/
-char        yx11_win__type          (char a_title [LEN_FULL]);
+char        yx11_win__type          (char a_title [LEN_HUND]);
 char        yx11_win__parse         (char a_recd [LEN_RECD]);
 char        yx11_win_inventory      (char a_real);
-char        yx11_win_current        (char a_real);
-long        yX11_win_current        (char r_title [LEN_FULL], char *r_desk);
+char        yx11_win__parse_active  (char a_recd [LEN_RECD]);
+char        yx11_win_active         (char a_real);
 /*········´ ´··············search·´ ´·········································*/
 short       yX11_win_count          (void);
-short       yx11_win__search        (char a_type, char a_dir, long a_winid, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
-short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, short *r_count, char d_entry [LEN_HALF]);
+short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
 char*       yx11_win_by_cursor_dir  (char a_dir);
-short       yX11_win_by_winid       (long a_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
 char*       yx11_win_by_winid_dir   (long a_winid);
+short       yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
 short       yX11_win_verify         (long a_win);
+long        yX11_win_current        (char r_title [LEN_HUND], char *r_desk);
+short       yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+long        yX11_win_now            (void);
 /*········´ ´···········debugging·´ ´·········································*/
 char*       yx11_win__entry         (char a_type, int n);
 char*       yx11_win_titles         (void);
@@ -311,7 +315,6 @@ char*       yX11__unit_desk         (char *a_question, int a_num);
 
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
 /*---(inventory)------------*/
-char        yx11_win_current        (char a_real);
 char        yx11_win__activate      (long a_win, char a_desk);
 long        yx11_win__regex         (char *a_regex, char *r_name, int *r_count);
 char*       yX11__unit_win          (char *a_question, long a_num);

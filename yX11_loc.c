@@ -490,7 +490,7 @@ static int         s_desk, s_left, s_topp, s_wide, s_tall;
 char
 yX11_win_save           (void)
 {
-   s_win = yX11_win_current (NULL, NULL);
+   s_win = yX11_win_now ();
    yX11_win_where (s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
    return 0;
 }
@@ -498,7 +498,7 @@ yX11_win_save           (void)
 char
 yX11_win_push           (int x, int y, int w, int t)
 {
-   s_win = yX11_win_current (NULL, NULL);
+   s_win = yX11_win_now ();
    yX11_win_where (s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
    if (x == -1)  x = s_left;
    if (y == -1)  y = s_topp;

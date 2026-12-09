@@ -213,7 +213,7 @@ yx11_full_refresh       (char a_real)
 {
    yx11_desk_inventory ('y');
    yx11_win_inventory  ('y');
-   yx11_win_current    ('y');
+   yx11_win_active     ('y');
    return 0;
 }
 

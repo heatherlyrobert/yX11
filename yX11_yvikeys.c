@@ -106,7 +106,7 @@ yx11_yvikeys_exists     (uchar a_abbr)
    }
    if (a_abbr == '.') {
       DEBUG_DESK   yLOG_snote   ("current");
-      x_win = yX11_win_current  (NULL, NULL);
+      x_win = yX11_win_now ();
       DEBUG_DESK   yLOG_sint    (x_win);
       DEBUG_DESK   yLOG_sexit   (__FUNCTION__);
       return x_win;
@@ -460,7 +460,7 @@ yX11_yvikeys_mydesk     (char d)
    char        rc          =    0;
    long        x_win       =   -1;
    char        x_desk      =    0;
-   x_win  = yX11_win_current  (NULL, NULL);
+   x_win  = yX11_win_now ();
    yX11_desk_goto     (d);
    yx11_loc_exact     (x_win, d, -1, -1, -1, -1);
    yx11_win__activate (x_win, d);
@@ -475,7 +475,7 @@ yX11_yvikeys_myhome     (int x, int y)
    int         nx          =    0;
    int         ny          =    0;
    char        x_tries     =    0;
-   x_win  = yX11_win_current  (NULL, NULL);
+   x_win  = yX11_win_now ();
    while (x != nx || y != ny)  {
       rc = yX11_win_exact (x_win, -1, x, y, -1, -1);
       usleep (100000);  /* appears to have a update/caching delay */
@@ -494,7 +494,7 @@ yX11_yvikeys_mysize     (int w, int t)
    int         nw          =    0;
    int         nt          =    0;
    char        x_tries     =    0;
-   x_win  = yX11_win_current  (NULL, NULL);
+   x_win  = yX11_win_now ();
    while (w != nw || t != nt)  {
       rc = yX11_win_exact (x_win, -1, -1, -1, w, t);
       usleep (100000);  /* appears to have a update/caching delay */
@@ -515,7 +515,7 @@ yX11_yvikeys_mysizer    (int w, int t, int m, int s)
    int         i           =    0;
    int         nw          =    0;
    int         nt          =    0;
-   x_win  = yX11_win_current  (NULL, NULL);
+   x_win  = yX11_win_now ();
    rc = yX11_win_where (x_win, NULL, NULL, NULL, &ow, &ot);
    for (i = 1; i <= s; ++i) {
       nw = w + (w - ow) / s;

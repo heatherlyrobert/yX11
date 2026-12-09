@@ -117,13 +117,15 @@ char        yX11_desk_goto          (char a_move);
 
 
 /*===[[ yX11_win.c ]]===============(··)======================================*/
-/*········´ ´···········inventory·´ ´·········································*/
-long        yX11_win_current        (char r_title [LEN_FULL], char *r_desk);
 /*········´ ´··············search·´ ´·········································*/
 short       yX11_win_count          (void);
-short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
-short       yX11_win_by_winid       (long a_winid, char r_title [LEN_FULL], char *r_type, char *r_focus, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_FULL]);
+short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_where          (long a_win, char *d, int *x, int *y, int *w, int *t); 
 short       yX11_win_verify         (long a_winid);
+short       yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+long        yX11_win_now            (void);
 /*········´ ´················DONE·´ ´·········································*/
 
 
@@ -132,7 +134,6 @@ long        yX11_term               (char a_desk, char a_abbr, char a_scrn, char
 /*---(positioning)--------------------*/
 char        yX11_win_place          (long a_win, char a_desk, char a_abbr, char a_scrn);
 char        yX11_win_exact          (long a_win, char d, int x, int y, int w, int t);
-char        yX11_win_where          (long a_win, char *d, int *x, int *y, int *w, int *t); 
 char*       yX11_win_where_unit     (long a_win);
 
 char        yX11_win_save           (void);
