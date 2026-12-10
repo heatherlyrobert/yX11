@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1p"
-#define     P_VERTXT    "improved yX11__entry visibility to help with unit-testing"
+#define     P_VERNUM    "1.1q"
+#define     P_VERTXT    "worked over basic yX11_desk and created yX11__entry"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -227,7 +227,6 @@ struct cXINIT   {
 typedef struct cXINIT tXINIT;
 extern  tXINIT  gXINIT;
 
-extern  int   s_ndesk;
 
 
 /*===[[ DATA MACROS ]]========================================================*/
@@ -253,7 +252,22 @@ extern  int   s_ndesk;
 
 
 
-/*===[[ yX11_win.c ]]===============(··)======================================*/
+/*===[[ yX11_desk.c ]]==================(··)==================================*/
+/*········´ ´·············program·´ ´···(·2)··································*/
+char        yx11_desk_purge         (void);
+char        yx11_desk_init          (void);
+/*········´ ´···········inventory·´ ´···(··)··································*/
+/*········´ ´··············search·´ ´···(··)··································*/
+/*········´ ´···········debugging·´ ´···(··)··································*/
+char*       yx11_desk__entry        (char a_type, char n);
+char*       yx11_desk_titles        (void);
+char*       yx11_desk_empty         (void);
+char*       yx11_desk_entry         (char n);
+/*········´ ´················DONE·´ ´·········································*/
+
+
+
+/*===[[ yX11_win.c ]]===================(··)==================================*/
 /*········´ ´·············program·´ ´···(·3)··································*/
 char        yx11_win__wipe          (int n);
 char        yx11_win_purge          (void);

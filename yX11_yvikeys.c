@@ -307,16 +307,18 @@ yx11_yvikeys__desktop   (char a_desk)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        o           =    0;
+   char        x_ndesk     =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    DEBUG_DESK   yLOG_value   ("a_desk"    , a_desk);
    /*---(direct id)----------------------*/
-   DEBUG_DESK   yLOG_value   ("s_ndesk"   , s_ndesk);
-   --rce;  if  (a_desk >=  0  && a_desk < s_ndesk      ) {
+   x_ndesk = yX11_desk_count ();
+   DEBUG_DESK   yLOG_value   ("x_ndesk"   , x_ndesk);
+   --rce;  if  (a_desk >=  0  && a_desk < x_ndesk      ) {
       DEBUG_DESK   yLOG_exit   (__FUNCTION__);
       return a_desk;
    }
-   else if     (a_desk >= '0' && a_desk < s_ndesk + '0') {
+   else if     (a_desk >= '0' && a_desk < x_ndesk + '0') {
       DEBUG_DESK   yLOG_exit    (__FUNCTION__);
       return a_desk - '0';
    }
@@ -329,7 +331,7 @@ yx11_yvikeys__desktop   (char a_desk)
       case '<' : a_desk = o - 1;                break;
       case '.' : a_desk = o;                    break;
       case '>' : a_desk = o + 1;                break;
-      case ']' : a_desk = s_ndesk - 1;          break;
+      case ']' : a_desk = x_ndesk - 1;          break;
       case -1  :
                  DEBUG_DESK   yLOG_exit    (__FUNCTION__);
                  return a_desk;
@@ -342,7 +344,7 @@ yx11_yvikeys__desktop   (char a_desk)
    }
    /*---(limits)-------------------------*/
    if      (a_desk < 0)         a_desk = 0;
-   else if (a_desk >= s_ndesk)  a_desk = s_ndesk - 1;
+   else if (a_desk >= x_ndesk)  a_desk = x_ndesk - 1;
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
    return a_desk;
