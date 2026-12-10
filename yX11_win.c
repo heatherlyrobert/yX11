@@ -448,7 +448,7 @@ yx11_win__parse_active  (char a_recd [LEN_RECD])
 }
 
 char
-yx11_win_active         (char a_real)
+yx11_win_get_active     (char a_real)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -712,9 +712,13 @@ yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN
 }
 
 short
-yX11_win_verify         (long a_winid)
+yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF])
 {
-   return yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+   short       rc          =    0;
+   short       c           =    0;
+   rc = yx11_win__search ('R', -1, -1, a_regex, r_winid, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, &c, d_entry);
+   if (rc < 0)  return rc;
+   return c;
 }
 
 short
@@ -723,30 +727,22 @@ yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LE
    return yx11_win__search ('°', -1, -1, NULL, r_winid, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, NULL, d_entry);
 }
 
-long
-yX11_win_now            (void)
-{
-   short       rc          =    0;
-   long        x_winid     =    0;
-   rc = yx11_win__search ('°', -1, -1, NULL, &x_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-   if (rc < 0)  return rc;
-   return x_winid;
-}
-
 short
-yX11_win_where          (long a_winid, char *r_desk, int *r_left, int *r_topp, int *r_wide, int *r_tall)
+yX11_win_where          (long a_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall)
 {
    return yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, r_desk, r_left, r_topp, NULL, NULL, r_wide, r_tall, NULL, NULL, NULL);
 }
 
 short
-yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF])
+yX11_win_whoami         (long *r_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall)
 {
-   short       rc          =    0;
-   short       c           =    0;
-   rc = yx11_win__search ('R', -1, -1, a_regex, r_winid, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, &c, d_entry);
-   if (rc < 0)  return rc;
-   return c;
+   return yx11_win__search ('°', -1, -1, NULL, r_winid, NULL, NULL, NULL, NULL, r_desk, r_left, r_topp, NULL, NULL, r_wide, r_tall, NULL, NULL, NULL);
+}
+
+short
+yX11_win_verify         (long a_winid)
+{
+   return yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 }
 
 /*> long                                                                                                                                  <* 
@@ -788,7 +784,7 @@ yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN
 static void      o___DEBUGGING_______________o (void) {;}
 
 char*
-yx11_win__entry         (char a_type, int n)
+yx11_win__entry         (char a_type, short n)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        x_temp      [LEN_HALF]  = "";
@@ -807,14 +803,14 @@ yx11_win__entry         (char a_type, int n)
    if (n >= MAX_WINS)  return "(overflow)";
    /*---(helpers)------------------------*/
    if (n == -2) {
-      if (a_type == '-')  ystrlcpy (G_print, "num  ---------winid hex------   title------------------------- F T   D left topp S L wide tall Z   M   full-title------------------------------------------------------------------------------------------  Ï", LEN_HALF);
-      else                ystrlcpy (G_print, "num § ---------winid § hex------ § title------------------------- § F § T § D § left § topp § S § L § wide § tall § Z § M § full-title------------------------------------------------------------------------------------------ § ", LEN_HALF);
+      if (a_type == '-')  ystrlcpy (G_print, "num  ---------winid hex------   title------------------------- F T   D left topp S L wide tall Z   M U   full-title------------------------------------------------------------------------------------------  Ï", LEN_HALF);
+      else                ystrlcpy (G_print, "num § ---------winid § hex------ § title------------------------- § F § T § D § left § topp § S § L § wide § tall § Z § M § U § full-title------------------------------------------------------------------------------------------ § ", LEN_HALF);
       if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HALF);
       return G_print;
    }
    if (n == -1) {
-      if (a_type == '-')  ystrlcpy (G_print, "´··  ·············- ´········   ´····························· ´ ´   ´ ···- ···- ´ ´ ···- ···- ´   ´   ´···································································································  Ï", LEN_HALF);
-      else                ystrlcpy (G_print, "´·· § ·············- § ´········ § ´····························· § ´ § ´ § ´ § ···- § ···- § ´ § ´ § ···- § ···- § ´ § ´ § ´··································································································· § ", LEN_HALF);
+      if (a_type == '-')  ystrlcpy (G_print, "´··  ·············- ´········   ´····························· ´ ´   ´ ···- ···- ´ ´ ···- ···- ´   ´ ´   ´···································································································  Ï", LEN_HALF);
+      else                ystrlcpy (G_print, "´·· § ·············- § ´········ § ´····························· § ´ § ´ § ´ § ···- § ···- § ´ § ´ § ···- § ···- § ´ § ´ § ´ § ´··································································································· § ", LEN_HALF);
       if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HALF);
       return G_print;
    }
@@ -843,8 +839,8 @@ yx11_win__entry         (char a_type, int n)
    ystrlcat (G_print, x_temp, LEN_HALF);
    /*---(full-title)---------------------*/
    ystrlcpy (x_title, yconv_pad_direct  (S_wins  [n].wi_title  , 100, '‡', x_fil, '*'), LEN_HUND);
-   if (a_type == '-')  sprintf (x_temp, "%c   %-100.100s  Ï", S_wins [n].wi_mark, x_title);
-   else                sprintf (x_temp, "%c § %-100.100s § ", S_wins [n].wi_mark, x_title);
+   if (a_type == '-')  sprintf (x_temp, "%c %c   %-100.100s  Ï"  , S_wins [n].wi_mark, S_wins [n].wi_update, x_title);
+   else                sprintf (x_temp, "%c § %c § %-100.100s § ", S_wins [n].wi_mark, S_wins [n].wi_update, x_title);
    ystrlcat (G_print, x_temp, LEN_HALF);
    /*---(check for real file)------------*/
    if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HALF);
@@ -887,111 +883,25 @@ yx11_win_by_win_unit    (long a_winid)
 /*====================------------------------------------====================*/
 static void      o___DATA____________________o (void) {;}
 
-/*> char                                                                                                                       <* 
- *> yX11_win_where          (long a_winid, char *r_desk, int *r_left, int *r_topp, int *r_wide, int *r_tall)                   <* 
- *> {                                                                                                                          <* 
- *>    /+---(locals)-----------+-----+-----+-+/                                                                                <* 
- *>    char        rce         =  -10;                                                                                         <* 
- *>    short       n           =    0;                                                                                         <* 
- *>    /+---(header)-------------------------+/                                                                                <* 
- *>    DEBUG_DESK   yLOG_enter   (__FUNCTION__);                                                                               <* 
- *>    DEBUG_DESK   yLOG_complex ("args"      , "%ld, %p, %p, %p, %p, %p", a_winid, r_desk, r_left, r_topp, r_wide, r_tall);   <* 
- *>    /+---(defaults)-----------------------+/                                                                                <* 
- *>    if (r_desk != NULL)  *r_desk = 0;                                                                                       <* 
- *>    if (r_left != NULL)  *r_left = 0;                                                                                       <* 
- *>    if (r_topp != NULL)  *r_topp = 0;                                                                                       <* 
- *>    if (r_wide != NULL)  *r_wide = 0;                                                                                       <* 
- *>    if (r_tall != NULL)  *r_tall = 0;                                                                                       <* 
- *>    /+---(find window)--------------------+/                                                                                <* 
- *>    n = yX11_win_verify (a_winid);                                                                                          <* 
- *>    --rce;  if (n < 0) {                                                                                                    <* 
- *>       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                                       <* 
- *>       return rce;                                                                                                          <* 
- *>    }                                                                                                                       <* 
- *>    /+---(save back)-------------------+/                                                                                   <* 
- *>    if (r_desk != NULL)  *r_desk = S_wins [n].wi_desk;                                                                      <* 
- *>    if (r_left != NULL)  *r_left = S_wins [n].wi_left;                                                                      <* 
- *>    if (r_topp != NULL)  *r_topp = S_wins [n].wi_topp;                                                                      <* 
- *>    if (r_wide != NULL)  *r_wide = S_wins [n].wi_wide;                                                                      <* 
- *>    if (r_tall != NULL)  *r_tall = S_wins [n].wi_tall;                                                                      <* 
- *>    /+---(trouble)------------------------+/                                                                                <* 
- *>    DEBUG_DESK   yLOG_exit    (__FUNCTION__);                                                                               <* 
- *>    return n;                                                                                                               <* 
- *> }                                                                                                                          <*/
-
 char*
-yX11_win_where_unit     (long a_win)
+yX11_win_where_unit     (long a_winid)
 {
    char        rc          =    0;
-   long        x_win       =    0;
+   long        x_winid     =    0;
    char        d;
-   int         x, y, w, t;
+   short       x, y, w, t;
    char        p           [LEN_LABEL] = "";
-   if (a_win == -1)  x_win = yX11_win_now ();
-   else              x_win = a_win;
-   rc = yX11_win_where (x_win, &d, &x, &y, &w, &t);
-   sprintf (p, "%10x", x_win);
+   x_winid = a_winid;
+   if (a_winid == -1)  yX11_win_whoami (&x_winid, &d, &x, &y, &w, &t);
+   else              yX11_win_where  (a_winid , &d, &x, &y, &w, &t);
+   sprintf (p, "%10x", x_winid);
    sprintf (G_print, "X11 where        : %-12.12s  %1d  %4dx  %4dy  %4dw  %4dt", p, d, x, y, w, t);
    return G_print;
 }
 
-long
-yx11_win__regex         (char *a_regex, char *r_name, int *r_count)
-{
-   /*---(locals)-----------+-----+-----+-*/
-   char        rce         =  -10;
-   char        rc          =    0;
-   int         i           =    0;
-   char        n           =    0;
-   int         c           =    0;
-   /*---(header)-------------------------*/
-   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("args"      , "%p, %p, %p", a_regex, r_name, r_count);
-   /*---(prepare)------------------------*/
-   if (r_name  != NULL)  ystrlcpy (r_name, "", LEN_HUND);
-   if (r_count != NULL)  *r_count = 0;
-   /*---(defense)------------------------*/
-   --rce;  if (a_regex == NULL || strlen (a_regex) == 0) {
-      DEBUG_RPTG   yLOG_exitr   (__FUNCTION__, rce);
-      return rce;
-   }
-   /*---(update)-------------------------*/
-   yx11_full_refresh ('y');
-   /*---(compile)------------------------*/
-   rc = yREGEX_comp (a_regex);
-   DEBUG_RPTG   yLOG_value   ("comp"      , rc);
-   --rce;  if (rc < 0) {
-      DEBUG_RPTG   yLOG_exitr   (__FUNCTION__, rce);
-      return rce;
-   }
-   /*---(check all)----------------------*/
-   --rce;  for (i = 0; i < S_nwin; ++i) {
-      /*---(filter)----------------------*/
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, S_wins [i].wi_winid, S_wins [i].wi_desk, S_wins  [i].wi_title);
-      rc = yREGEX_filter (S_wins [i].wi_title);
-      DEBUG_INPT   yLOG_value   ("exec"      , rc);
-      if (rc <= 0)    continue;
-      /*---(found)-----------------------*/
-      DEBUG_DESK   yLOG_note    ("FOUND");
-      ++c;
-      if (c == 1) {
-         if (r_name != NULL)  ystrlcpy (r_name, S_wins [n].wi_title, LEN_HUND);
-         n = i;
-      }
-   }
-   /*---(trouble)------------------------*/
-   if (c <= 0) {
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
-      return rce;
-   }
-   if (r_count != NULL)  *r_count = c;
-   /*---(complete)-----------------------*/
-   DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return S_wins [n].wi_winid;
-}
 
 char
-yx11_win__activate      (long a_win, char a_desk)
+yx11_win__activate      (long a_winid, char a_desk)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -1001,9 +911,9 @@ yx11_win__activate      (long a_win, char a_desk)
    char        x_cmd       [LEN_RECD]  = "";
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   /*> XRaiseWindow (YX_DISP, a_win);                                                 <*/
+   /*> XRaiseWindow (YX_DISP, a_winid);                                                 <*/
    /*---(prepare)------------------------*/
-   sprintf (x_pre, "wmctrl -i -R %ld", a_win);
+   sprintf (x_pre, "wmctrl -i -R %ld", a_winid);
    sprintf (x_suf, "> /dev/null 2> /dev/null");
    /*---(set desktop)--------------------*/
    sprintf (x_cmd, "%s %s", x_pre, x_suf);
@@ -1024,37 +934,37 @@ yx11_win__activate      (long a_win, char a_desk)
 }
 
 char
-yX11_win_bring          (long a_win)
+yX11_win_bring          (long a_winid)
 {
    char d = yX11_desk_current (NULL);
-   yx11_loc_exact     (a_win, d, -1, -1, -1, -1);
-   yx11_win__activate (a_win, d);
+   yx11_loc_exact     (a_winid, d, -1, -1, -1, -1);
+   yx11_win__activate (a_winid, d);
    return 0;
 }
 
 char
-yX11_win_send           (long a_win, char a_desk)
+yX11_win_send           (long a_winid, char a_desk)
 {
-   yx11_loc_exact (a_win, a_desk, -1, -1, -1, -1);
+   yx11_loc_exact (a_winid, a_desk, -1, -1, -1, -1);
    return 0;
 }
 
 char
-yX11_win_take           (long a_win, char a_desk)
+yX11_win_take           (long a_winid, char a_desk)
 {
    yX11_desk_goto     (a_desk);
-   yx11_loc_exact     (a_win, a_desk, -1, -1, -1, -1);
-   yx11_win__activate (a_win, a_desk);
+   yx11_loc_exact     (a_winid, a_desk, -1, -1, -1, -1);
+   yx11_win__activate (a_winid, a_desk);
    return 0;
 }
 
 char
-yX11_win_goto           (long a_win)
+yX11_win_goto           (long a_winid)
 {
    char        d           =   -1;
-   yX11_win_where     (a_win, &d, NULL, NULL, NULL, NULL);
+   yX11_win_where     (a_winid, &d, NULL, NULL, NULL, NULL);
    if (d != -1)  yX11_desk_goto     (d);
-   yx11_win__activate (a_win, d);
+   yx11_win__activate (a_winid, d);
    return 0;
 }
 
@@ -1137,7 +1047,7 @@ yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color)
    char        x_loc       [LEN_HUND]  = "";
    char        x_suf       [LEN_HUND]  = "";
    char        x_cmd       [LEN_RECD]  = "";
-   int         x, y, w, t;
+   short       x, y, w, t;
    int         c           =    0;
    int         x_tries     =    0;
    long        x_id        =    0;
@@ -1439,7 +1349,7 @@ yx11_win__colors        (int a_red, int a_grn, int a_blu, char r_hex [LEN_TITLE]
 }
 
 char
-yX11_win__grabc         (long a_win, short x_left, short x_topp, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu)
+yX11_win__grabc         (long a_winid, short x_left, short x_topp, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu)
 {
    char        rce         =  -10;
    char        x_tries     =    0;
@@ -1454,7 +1364,7 @@ yX11_win__grabc         (long a_win, short x_left, short x_topp, char a_type, sh
    float       r1, r2;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("a_args"    , "%-10.10x, %x, %c, %4dx, %4dy", YX_DISP, a_win, a_type, x, y);
+   DEBUG_DESK   yLOG_complex ("a_args"    , "%-10.10x, %x, %c, %4dx, %4dy", YX_DISP, a_winid, a_type, x, y);
    /*---(default)------------------------*/
    if (r_hex != NULL)  strcpy (r_hex, "");
    if (r_red != NULL)  *r_red = 0;
@@ -1469,10 +1379,10 @@ yX11_win__grabc         (long a_win, short x_left, short x_topp, char a_type, sh
    x += x_left;
    y += x_topp;
    /*---(window)-------------------------*/
-   if (a_win <= 0) a_win = XRootWindow (YX_DISP, XDefaultScreen(YX_DISP));
+   if (a_winid <= 0) a_winid = XRootWindow (YX_DISP, XDefaultScreen(YX_DISP));
    /*---(get pixel)----------------------*/
    while (x_image == NULL && x_tries < 3) {
-      x_image = XGetImage (YX_DISP, a_win, x, y, 1, 1, AllPlanes, ZPixmap);
+      x_image = XGetImage (YX_DISP, a_winid, x, y, 1, 1, AllPlanes, ZPixmap);
       DEBUG_DESK   yLOG_point   ("x_image"   , x_image);
       ++x_tries;
    }
@@ -1482,7 +1392,7 @@ yX11_win__grabc         (long a_win, short x_left, short x_topp, char a_type, sh
    }
    x_color.pixel = XGetPixel (x_image, 0, 0);
    XDestroyImage (x_image);
-   x_status = XGetWindowAttributes (YX_DISP, a_win, &x_attr);
+   x_status = XGetWindowAttributes (YX_DISP, a_winid, &x_attr);
    --rce;  if (x_status == False) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
@@ -1517,9 +1427,9 @@ yX11_win__grabc         (long a_win, short x_left, short x_topp, char a_type, sh
 }
 
 char
-yX11_win_grabc          (long a_win, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu)
+yX11_win_grabc          (long a_winid, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu)
 {
-   return yX11_win__grabc (a_win, 0, 0, a_type, x, y, r_hex, r_red, r_grn, r_blu);
+   return yX11_win__grabc (a_winid, 0, 0, a_type, x, y, r_hex, r_red, r_grn, r_blu);
 }
 
 char

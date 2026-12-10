@@ -120,32 +120,30 @@ char        yX11_desk_goto          (char a_move);
 /*········´ ´··············search·´ ´·········································*/
 short       yX11_win_count          (void);
 short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
-short       yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_by_winid       (long a_winid , char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
 short       yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
-short       yX11_win_where          (long a_win, char *d, int *x, int *y, int *w, int *t); 
-short       yX11_win_verify         (long a_winid);
 short       yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
-long        yX11_win_now            (void);
+short       yX11_win_where          (long a_winid , char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall); 
+short       yX11_win_whoami         (long *r_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall); 
+short       yX11_win_verify         (long a_winid);
 /*········´ ´················DONE·´ ´·········································*/
 
 
 /*---(act on current)-----------------*/
 long        yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color);
 /*---(positioning)--------------------*/
-char        yX11_win_place          (long a_win, char a_desk, char a_abbr, char a_scrn);
-char        yX11_win_exact          (long a_win, char d, int x, int y, int w, int t);
+char        yX11_win_place          (long a_winid, char a_desk, char a_abbr, char a_scrn);
+char        yX11_win_exact          (long a_winid, char d, short x, short y, short w, short t);
 char*       yX11_win_where_unit     (long a_win);
 
 char        yX11_win_save           (void);
-char        yX11_win_push           (int x, int y, int w, int t);
+char        yX11_win_push           (short x, short y, short w, short t);
 char        yX11_win_pop            (void);
-
-long        yX11_win_find           (char *a_regex, char *a_name, int *a_count);
 
 char        yX11_win_bring          (long a_win);
 char        yX11_win_goto           (long a_win);
-char        yX11_win_send           (long a_win, char a_desk);
-char        yX11_win_take           (long a_win, char a_desk);
+char        yX11_win_send           (long a_winid, char a_desk);
+char        yX11_win_take           (long a_winid, char a_desk);
 
 
 char        yX11_keys_send          (long a_window, uchar *a_keys);
@@ -157,7 +155,7 @@ char        yX11_yvikeys_term       (uchar *a_string);
 char        yX11_yvikeys_sendkeys   (uchar *a_string);
 char        yX11_yvikeys_blitzkeys  (uchar *a_string);
 
-char        yX11_yvikeys_winexact   (uchar a_abbr, char d, int x, int y, int w, int t);
+char        yX11_yvikeys_winexact   (uchar a_abbr, char d, short x, short y, short w, short t);
 char        yX11_yvikeys_winplace   (char *a_string);
 char        yX11_yvikeys_winbring   (uchar a_abbr);
 char        yX11_yvikeys_wingoto    (uchar a_abbr);
@@ -165,13 +163,13 @@ char        yX11_yvikeys_winsend    (uchar a_abbr, char a_desk);
 char        yX11_yvikeys_wintake    (uchar a_abbr, char a_desk);
 
 char        yX11_yvikeys_mydesk     (char d);
-char        yX11_yvikeys_myhome     (int x, int y);
-char        yX11_yvikeys_mysize     (int w, int t);
-char        yX11_yvikeys_mysizer    (int w, int t, int m, int s);
+char        yX11_yvikeys_myhome     (short x, short y);
+char        yX11_yvikeys_mysize     (short w, short t);
+char        yX11_yvikeys_mysizer    (short w, short t, short m, short s);
 
 char        yX11_yvikeys_name       (uchar *a_string);
 
-char        yX11_win_grabc          (long a_win, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu);
+char        yX11_win_grabc          (long a_winid, char a_type, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu);
 char        yX11_root_grabc         (short x_left, short x_topp, short x, short y, char r_hex [LEN_TITLE], uchar *r_red, uchar *r_grn, uchar *r_blu);
 
 

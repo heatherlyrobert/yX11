@@ -369,7 +369,7 @@ yX11_position_by_locn   (char a_size, char a_scrn, char a_locn)
 static void      o___LAUNCH__________________o (void) {;}
 
 char
-yx11_loc_sizing         (char a_abbr, char a_scrn, int *a_left, int *a_topp, int *a_wide, int *a_tall)
+yx11_loc_sizing         (char a_abbr, char a_scrn, short *a_left, short *a_topp, short *a_wide, short *a_tall)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -406,7 +406,7 @@ yx11_loc_sizing         (char a_abbr, char a_scrn, int *a_left, int *a_topp, int
 }
 
 char
-yx11_loc_exact          (long a_win, char d, int x, int y, int w, int t)
+yx11_loc_exact          (long a_win, char d, short x, short y, short w, short t)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -445,7 +445,7 @@ yX11_win_place          (long a_win, char a_desk, char a_abbr, char a_scrn)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =  -10;
-   int         x, y, w, t;
+   short       x, y, w, t;
    char        x_pre       [LEN_HUND]  = "";
    char        x_loc       [LEN_HUND]  = "";
    char        x_suf       [LEN_HUND]  = "";
@@ -466,10 +466,11 @@ yX11_win_place          (long a_win, char a_desk, char a_abbr, char a_scrn)
 }
 
 char
-yX11_win_exact          (long a_win, char d, int x, int y, int w, int t)
+yX11_win_exact          (long a_win, char d, short x, short y, short w, short t)
 {
    char        rc          =    0;
-   int         cd, cx, cy, cw, ct;
+   char        cd;
+   short       cx, cy, cw, ct;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    yX11_win_where  (a_win, &cd, &cx, &cy, &cw, &ct);
@@ -485,21 +486,19 @@ yX11_win_exact          (long a_win, char d, int x, int y, int w, int t)
 }
 
 static long        s_win;
-static int         s_desk, s_left, s_topp, s_wide, s_tall;
+static short       s_desk, s_left, s_topp, s_wide, s_tall;
 
 char
 yX11_win_save           (void)
 {
-   s_win = yX11_win_now ();
-   yX11_win_where (s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
+   yX11_win_whoami (&s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
    return 0;
 }
 
 char
-yX11_win_push           (int x, int y, int w, int t)
+yX11_win_push           (short x, short y, short w, short t)
 {
-   s_win = yX11_win_now ();
-   yX11_win_where (s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
+   yX11_win_whoami (&s_win, &s_desk, &s_left, &s_topp, &s_wide, &s_tall);
    if (x == -1)  x = s_left;
    if (y == -1)  y = s_topp;
    if (w == -1)  w = s_wide;

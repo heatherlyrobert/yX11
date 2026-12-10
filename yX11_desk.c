@@ -211,9 +211,9 @@ static void      o___DESKTOPS________________o (void) {;}
 char
 yx11_full_refresh       (char a_real)
 {
-   yx11_desk_inventory ('y');
-   yx11_win_inventory  ('y');
-   yx11_win_active     ('y');
+   yx11_desk_inventory  ('y');
+   yx11_win_inventory   ('y');
+   yx11_win_get_active  ('y');
    return 0;
 }
 

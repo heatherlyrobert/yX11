@@ -92,24 +92,24 @@ yx11_yvikeys_exists     (uchar a_abbr)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    int         i           =    0;
-   long        x_win       =   -1;
+   long        x_winid       =   -1;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_senter  (__FUNCTION__);
    DEBUG_DESK   yLOG_schar   (a_abbr);
    /*---(quick)--------------------------*/
    if (a_abbr == '*') {
       DEBUG_DESK   yLOG_snote   ("host");
-      x_win = YX_BASE;
-      DEBUG_DESK   yLOG_sint    (x_win);
+      x_winid = YX_BASE;
+      DEBUG_DESK   yLOG_sint    (x_winid);
       DEBUG_DESK   yLOG_sexit   (__FUNCTION__);
-      return x_win;
+      return x_winid;
    }
    if (a_abbr == '.') {
       DEBUG_DESK   yLOG_snote   ("current");
-      x_win = yX11_win_now ();
-      DEBUG_DESK   yLOG_sint    (x_win);
+      yX11_win_whoami (&x_winid, NULL, NULL, NULL, NULL, NULL);
+      DEBUG_DESK   yLOG_sint    (x_winid);
       DEBUG_DESK   yLOG_sexit   (__FUNCTION__);
-      return x_win;
+      return x_winid;
    }
    /*---(walk entries)-------------------*/
    DEBUG_DESK   yLOG_sint    (s_nshort);
@@ -161,7 +161,7 @@ yX11_yvikeys_name       (uchar *a_string)
    char        rce         =  -10;
    char        rc          =    0;
    int         x_len       =    0;
-   long        x_win       =   -1;
+   long        x_winid     =   -1;
    uchar       x_abbr      =  '-';
    int         c           =    0;
    /*---(header)-------------------------*/
@@ -183,15 +183,15 @@ yX11_yvikeys_name       (uchar *a_string)
       return rce;
    }
    /*---(exists)-------------------------*/
-   x_win = yx11_win__regex (a_string + 2, NULL, &c);
-   DEBUG_DESK   yLOG_value   ("x_win"     , x_win);
+   c = yX11_win_by_regex       (a_string + 2, &x_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+   DEBUG_DESK   yLOG_value   ("x_winid"   , x_winid);
    DEBUG_DESK   yLOG_value   ("c"         , c);
-   --rce;  if (x_win < 0 || c != 1) {
+   --rce;  if (x_winid < 0 || c != 1) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(add)----------------------------*/
-   rc = yx11_yvikeys_addshort (x_abbr, x_win);
+   rc = yx11_yvikeys_addshort (x_abbr, x_winid);
    DEBUG_DESK   yLOG_value   ("addshort"  , rc);
    --rce;  if (rc < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
@@ -208,7 +208,7 @@ yX11_yvikeys_term       (uchar *a_string)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
-   long        x_win       =   -1;
+   long        x_winid       =   -1;
    uchar       x_abbr      =  '-';
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
@@ -222,22 +222,22 @@ yX11_yvikeys_term       (uchar *a_string)
       return rce;
    }
    /*---(exists)-------------------------*/
-   x_win = yx11_yvikeys_exists (x_abbr);
-   DEBUG_DESK   yLOG_value   ("exists"    , x_win);
-   --rce;  if (x_win >= 0) {
+   x_winid = yx11_yvikeys_exists (x_abbr);
+   DEBUG_DESK   yLOG_value   ("exists"    , x_winid);
+   --rce;  if (x_winid >= 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(create)-------------------------*/
    DEBUG_DESK   yLOG_complex ("parts"     , "desk %d, size %c, scrn %c, color %s", a_string [2] - '0', a_string [4], a_string [6], a_string + 8);
-   x_win = yX11_term (a_string [2], a_string [4], a_string [6], a_string + 8);
-   DEBUG_DESK   yLOG_value   ("term"      , x_win);
-   --rce;  if (x_win < 0) {
+   x_winid = yX11_term (a_string [2], a_string [4], a_string [6], a_string + 8);
+   DEBUG_DESK   yLOG_value   ("term"      , x_winid);
+   --rce;  if (x_winid < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(add)----------------------------*/
-   rc = yx11_yvikeys_addshort (x_abbr, x_win);
+   rc = yx11_yvikeys_addshort (x_abbr, x_winid);
    DEBUG_DESK   yLOG_value   ("addshort"  , rc);
    --rce;  if (rc < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
@@ -254,7 +254,7 @@ yx11_yvikeys__sendkeys   (char a_mode, uchar *a_string)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
-   long        x_win       =   -1;
+   long        x_winid       =   -1;
    uchar       x_abbr      =  '-';
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
@@ -268,17 +268,17 @@ yx11_yvikeys__sendkeys   (char a_mode, uchar *a_string)
       return rce;
    }
    /*---(exists)-------------------------*/
-   x_win = yx11_yvikeys_exists (x_abbr);
-   DEBUG_DESK   yLOG_value   ("exists"    , x_win);
-   --rce;  if (x_win < 0) {
+   x_winid = yx11_yvikeys_exists (x_abbr);
+   DEBUG_DESK   yLOG_value   ("exists"    , x_winid);
+   --rce;  if (x_winid < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(create)-------------------------*/
    DEBUG_DESK   yLOG_char    ("a_mode"    , a_mode);
    DEBUG_DESK   yLOG_info    ("keys"      , a_string + 2);
-   if (a_mode == 'b')  rc = yX11_keys_blitz (x_win, a_string + 2);
-   else                rc = yX11_keys_send  (x_win, a_string + 2);
+   if (a_mode == 'b')  rc = yX11_keys_blitz (x_winid, a_string + 2);
+   else                rc = yX11_keys_send  (x_winid, a_string + 2);
    DEBUG_DESK   yLOG_value   ("sendkeys"  , rc);
    --rce;  if (rc < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
@@ -349,12 +349,12 @@ yx11_yvikeys__desktop   (char a_desk)
 }
 
 char
-yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, int x, int y, int w, int t)
+yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, short x, short y, short w, short t)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
-   long        x_win       =   -1;
+   long        x_winid       =   -1;
    char        nd          =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
@@ -367,16 +367,16 @@ yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, int x, int y, int w,
       return rce;
    }
    /*---(exists)-------------------------*/
-   x_win = yx11_yvikeys_exists (a_abbr);
-   DEBUG_DESK   yLOG_value   ("exists"    , x_win);
-   --rce;  if (x_win < 0) {
+   x_winid = yx11_yvikeys_exists (a_abbr);
+   DEBUG_DESK   yLOG_value   ("exists"    , x_winid);
+   --rce;  if (x_winid < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(desktop)------------------------*/
    switch (a_type) {
    case 'b' :  nd = yX11_desk_current (NULL);                        break;
-   case 'g' :  yX11_win_where (x_win, &nd, NULL, NULL, NULL, NULL);  break;
+   case 'g' :  yX11_win_where (x_winid, &nd, NULL, NULL, NULL, NULL);  break;
    default  :  nd = yx11_yvikeys__desktop (d);                       break;
    }
    DEBUG_DESK   yLOG_value   ("nd"        , nd);
@@ -385,7 +385,7 @@ yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, int x, int y, int w,
       return rce;
    }
    /*---(modify)-------------------------*/
-   rc = yX11_win_exact (x_win, nd, x, y, w, t);
+   rc = yX11_win_exact (x_winid, nd, x, y, w, t);
    DEBUG_DESK   yLOG_value   ("winexact"  , rc);
    --rce;  if (rc < 0) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
@@ -400,7 +400,7 @@ yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, int x, int y, int w,
    /*---(activate)-----------------------*/
    switch (a_type) {
    case 'b' : case 't' : case 'g' :
-      yx11_win__activate (x_win, nd);
+      yx11_win__activate (x_winid, nd);
       break;
    }
    /*---(complete)-----------------------*/
@@ -409,7 +409,7 @@ yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, int x, int y, int w,
 }
 
 char
-yX11_yvikeys_winexact   (uchar a_abbr, char d, int x, int y, int w, int t)
+yX11_yvikeys_winexact   (uchar a_abbr, char d, short x, short y, short w, short t)
 {
    return yx11_yvikeys__winplay ('e', a_abbr, d, x, y, w, t);
 }
@@ -420,7 +420,7 @@ yX11_yvikeys_winplace   (char *a_string)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
-   int         x, y, w, t;
+   short       x, y, w, t;
    /*---(get size)-----------------------*/
    rc = yx11_loc_sizing (a_string [4], a_string [6], &x, &y, &w, &t);
    --rce;  if (rc < 0) {
@@ -458,65 +458,64 @@ char
 yX11_yvikeys_mydesk     (char d)
 {
    char        rc          =    0;
-   long        x_win       =   -1;
+   long        x_winid       =   -1;
    char        x_desk      =    0;
-   x_win  = yX11_win_now ();
+   rc = yX11_win_whoami (&x_winid, NULL, NULL, NULL, NULL, NULL);
    yX11_desk_goto     (d);
-   yx11_loc_exact     (x_win, d, -1, -1, -1, -1);
-   yx11_win__activate (x_win, d);
+   yx11_loc_exact     (x_winid, d, -1, -1, -1, -1);
+   yx11_win__activate (x_winid, d);
    return rc;
 }
 
 char
-yX11_yvikeys_myhome     (int x, int y)
+yX11_yvikeys_myhome     (short x, short y)
 {
    char        rc          =    0;
-   long        x_win       =   -1;
-   int         nx          =    0;
-   int         ny          =    0;
+   long        x_winid       =   -1;
+   short       nx          =    0;
+   short       ny          =    0;
    char        x_tries     =    0;
-   x_win  = yX11_win_now ();
+   yX11_win_whoami (&x_winid, NULL, NULL, NULL, NULL, NULL);
    while (x != nx || y != ny)  {
-      rc = yX11_win_exact (x_win, -1, x, y, -1, -1);
+      rc = yX11_win_exact (x_winid, -1, x, y, -1, -1);
       usleep (100000);  /* appears to have a update/caching delay */
       yx11_desk_inventory ('y');
-      rc = yX11_win_where (x_win, NULL, &nx, &ny, NULL, NULL);
+      rc = yX11_win_where (x_winid, NULL, &nx, &ny, NULL, NULL);
       if (++x_tries > 3)  break;
    }
    return rc;
 }
 
 char
-yX11_yvikeys_mysize     (int w, int t)
+yX11_yvikeys_mysize     (short w, short t)
 {
    char        rc          =    0;
-   long        x_win       =   -1;
-   int         nw          =    0;
-   int         nt          =    0;
+   long        x_winid       =   -1;
+   short       nw          =    0;
+   short       nt          =    0;
    char        x_tries     =    0;
-   x_win  = yX11_win_now ();
+   yX11_win_whoami (&x_winid, NULL, NULL, NULL, NULL, NULL);
    while (w != nw || t != nt)  {
-      rc = yX11_win_exact (x_win, -1, -1, -1, w, t);
+      rc = yX11_win_exact (x_winid, -1, -1, -1, w, t);
       usleep (100000);  /* appears to have a update/caching delay */
       yx11_desk_inventory ('y');
-      rc = yX11_win_where (x_win, NULL, NULL, NULL, &nw, &nt);
+      rc = yX11_win_where (x_winid, NULL, NULL, NULL, &nw, &nt);
       if (++x_tries > 3)  break;
    }
    return rc;
 }
 
 char
-yX11_yvikeys_mysizer    (int w, int t, int m, int s)
+yX11_yvikeys_mysizer    (short w, short t, short m, short s)
 {
    char        rc          =    0;
-   long        x_win       =   -1;
-   int         ow          =    0;
-   int         ot          =    0;
-   int         i           =    0;
-   int         nw          =    0;
-   int         nt          =    0;
-   x_win  = yX11_win_now ();
-   rc = yX11_win_where (x_win, NULL, NULL, NULL, &ow, &ot);
+   long        x_winid       =   -1;
+   short       ow          =    0;
+   short       ot          =    0;
+   short         i           =    0;
+   short         nw          =    0;
+   short         nt          =    0;
+   yX11_win_whoami (&x_winid, NULL, NULL, NULL, &ow, &ot);
    for (i = 1; i <= s; ++i) {
       nw = w + (w - ow) / s;
       nt = t + (t - ot) / s;
