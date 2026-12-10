@@ -73,8 +73,9 @@ static struct cWINS {
    /*---(done)--------------*/
 };
 static tWINS S_wins  [MAX_WINS];
-static int   S_nwin       = 0;  /* total count                  */
-static int   S_cwin       = 0;  /* current position                 */
+static int   S_nwin       = 0;  /* total count                                */
+static int   S_cwin       = 0;  /* current position                           */
+static int   S_uwin       = 0;  /* unit current position                      */
 
 
 
@@ -125,6 +126,7 @@ yx11_win_purge          (void)
    for (i = 0; i < MAX_WINS; ++i)   yx11_win__wipe (i);
    S_nwin = 0;
    S_cwin = 0;
+   S_uwin = 0;
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_sexit   (__FUNCTION__);
    return 0;
@@ -538,14 +540,15 @@ yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LE
    if (r_title != NULL)  strcpy (r_title, "");
    if (r_focus != NULL)  *r_focus = '·';
    if (r_type  != NULL)  *r_type  = '·';
-   if (r_desk  != NULL)  *r_desk  = -1;
-   if (r_left  != NULL)  *r_left  = -1;
-   if (r_topp  != NULL)  *r_topp  = -1;
+   if (r_desk  != NULL)  *r_desk  =  -1;
+   if (r_left  != NULL)  *r_left  =  -1;
+   if (r_topp  != NULL)  *r_topp  =  -1;
    if (r_scrn  != NULL)  *r_scrn  = '·';
    if (r_locn  != NULL)  *r_locn  = '·';
-   if (r_wide  != NULL)  *r_wide  = -1;
-   if (r_tall  != NULL)  *r_tall  = -1;
+   if (r_wide  != NULL)  *r_wide  =  -1;
+   if (r_tall  != NULL)  *r_tall  =  -1;
    if (r_size  != NULL)  *r_size  = '·';
+   if (r_count != NULL)  *r_count =   0;
    if (d_entry != NULL)  strcpy (d_entry, "");
    /*---(quick-out)----------------------*/
    DEBUG_DESK   yLOG_value   ("S_nwin"    , S_nwin);
@@ -554,31 +557,52 @@ yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LE
       DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
+   DEBUG_DESK   yLOG_char    ("a_type"    , a_type);
    /*---(cursoring)----------------------*/
    --rce;  if (a_type == '>') {
       DEBUG_DESK   yLOG_char    ("a_dir"     , a_dir);
       n = S_cwin;
       DEBUG_CONF    yLOG_value   ("n"         , n);
       switch (a_dir) {
-      case YDLST_HEAD  : case YDLST_DHEAD :
+      case YDLST_HEAD  : case YDLST_DHEAD : case YDLST_MHEAD :
          DEBUG_CONF    yLOG_note    ("go to head");
          n = 0;            break;
-      case YDLST_PREV  : case YDLST_DPREV :
-         DEBUG_CONF    yLOG_note    ("go to next");
+      case YDLST_PREV  : case YDLST_DPREV : case YDLST_MPREV :
+         DEBUG_CONF    yLOG_note    ("go to prev");
          --n;              break;
       case YDLST_CURR  : case YDLST_DCURR :
          DEBUG_CONF    yLOG_note    ("stay at current");
          break;
-      case YDLST_NEXT  : case YDLST_DNEXT :
-         DEBUG_CONF    yLOG_note    ("go to prev");
+      case YDLST_NEXT  : case YDLST_DNEXT : case YDLST_MNEXT :
+         DEBUG_CONF    yLOG_note    ("go to next");
          ++n;              break;
-      case YDLST_TAIL  : case YDLST_DTAIL :
+      case YDLST_TAIL  : case YDLST_DTAIL : case YDLST_MTAIL :
          DEBUG_CONF    yLOG_note    ("go to tail");
          n = S_nwin - 1;   break;
       default  :
          DEBUG_DESK   yLOG_note    ("move not understood");
          DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
          return rce;
+      }
+      DEBUG_CONF    yLOG_value   ("n"         , n);
+      /*---(handle filtered)-------------*/
+      switch (a_dir) {
+      case YDLST_MHEAD :
+         DEBUG_CONF    yLOG_note    ("go to first filtered");
+         for (; n < S_nwin; ++n)  { if (S_wins [n].wi_mark == '°')  break; }
+         break;
+      case YDLST_MPREV :
+         DEBUG_CONF    yLOG_note    ("go to prev filtered");
+         for (; n >= 0; --n)      { if (S_wins [n].wi_mark == '°')  break; } 
+         break;
+      case YDLST_MNEXT :
+         DEBUG_CONF    yLOG_note    ("go to next filtered");
+         for (; n < S_nwin; ++n)  { if (S_wins [n].wi_mark == '°')  break; }
+         break;
+      case YDLST_MTAIL :
+         DEBUG_CONF    yLOG_note    ("go to last filtered");
+         for (; n >= 0; --n)      { if (S_wins [n].wi_mark == '°')  break; }
+         break;
       }
       DEBUG_CONF    yLOG_value   ("n"         , n);
       /*---(check limits)----------------*/
@@ -603,26 +627,41 @@ yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LE
    }
    /*---(by window id)-------------------*/
    else if (a_type != 0 && strchr ("wR°", a_type) != NULL) {
-      DEBUG_CONF    yLOG_value   ("a_winid"   , a_winid);
+      DEBUG_CONF   yLOG_value   ("a_winid"   , a_winid);
       /*---(compile)------------------------*/
       if (a_type == 'R') {
+         /*---(clear active markers)-----------*/
+         for (i = 0; i < S_nwin; ++i)  S_wins [i].wi_mark  = '´';
+         /*---(compile regex)------------------*/
+         DEBUG_RPTG   yLOG_info    ("a_regex"   , a_regex);
          rc = yREGEX_comp (a_regex);
          DEBUG_RPTG   yLOG_value   ("comp"      , rc);
          if (rc < 0) {
             DEBUG_RPTG   yLOG_exitr   (__FUNCTION__, rce);
             return rce;
          }
+         /*---(done)---------------------------*/
       }
       n = -1;
       for (i = 0; i < S_nwin; ++i) {
+         /*---(filter)-------------------*/
          if (a_type == 'w' && S_wins [i].wi_winid != a_winid)  continue;
          if (a_type == '°' && S_wins [i].wi_focus != '°')      continue;
-         if (a_type == 'R' && yREGEX_filter (S_wins [i].wi_title) != 1) continue;;
+         /*---(regex)--------------------*/
+         if (a_type == 'R') {
+            rc = yREGEX_filter (S_wins [i].wi_title);
+            DEBUG_RPTG   yLOG_value   ("regex"     , rc);
+            if (rc != 1)  continue;
+            S_wins [i].wi_mark  = '°';
+         }
+         /*---(found)--------------------*/
          ++c;
          if (n < 0)  n  = i;
          if (a_type == 'R')   continue;
          break;
+         /*---(done)---------------------*/
       }
+      /*---(identify trouble)------------*/
       DEBUG_CONF    yLOG_value   ("n"         , n);
       DEBUG_CONF    yLOG_value   ("c"         , c);
       --rce;  if (n < 0) {
@@ -630,9 +669,6 @@ yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LE
          DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
          return rce;
       }
-   }
-   /*---(cursoring)----------------------*/
-   else if (a_type == 'R') {
    }
    /*---(trouble)------------------------*/
    else {
@@ -656,6 +692,7 @@ yx11_win__search        (char a_type, char a_dir, long a_winid, char a_regex [LE
    if (r_wide  != NULL)  *r_wide  = S_wins [n].wi_wide;
    if (r_tall  != NULL)  *r_tall  = S_wins [n].wi_tall;
    if (r_size  != NULL)  *r_size  = S_wins [n].wi_size;
+   if (r_count != NULL)  *r_count = c;
    if (d_entry != NULL)  ystrlcpy (d_entry, yx11_win_entry (n) , LEN_HALF);
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
@@ -668,24 +705,10 @@ yX11_win_by_cursor      (char a_dir, long *r_winid, char r_hex [LEN_TERSE], char
    return yx11_win__search ('>', a_dir, -1, NULL, r_winid, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, NULL, d_entry);
 }
 
-char*
-yx11_win_by_cursor_dir (char a_dir)
-{
-   yx11_win__search ('>', a_dir, -1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
-   return G_print;
-}
-
 short
 yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF])
 {
    return yx11_win__search ('w', -1, a_winid, NULL, NULL, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, NULL, d_entry);
-}
-
-char*
-yx11_win_by_winid_dir   (long a_winid)
-{
-   yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
-   return G_print;
 }
 
 short
@@ -703,7 +726,7 @@ yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LE
 long
 yX11_win_now            (void)
 {
-   char        rc          =    0;
+   short       rc          =    0;
    long        x_winid     =    0;
    rc = yx11_win__search ('°', -1, -1, NULL, &x_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
    if (rc < 0)  return rc;
@@ -719,7 +742,7 @@ yX11_win_where          (long a_winid, char *r_desk, int *r_left, int *r_topp, i
 short
 yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF])
 {
-   char        rc          =    0;
+   short       rc          =    0;
    short       c           =    0;
    rc = yx11_win__search ('R', -1, -1, a_regex, r_winid, r_hex, r_title, r_focus, r_type, r_desk, r_left, r_topp, r_scrn, r_locn, r_wide, r_tall, r_size, &c, d_entry);
    if (rc < 0)  return rc;
@@ -832,6 +855,30 @@ yx11_win__entry         (char a_type, int n)
 char*  yx11_win_titles   (void)   { return yx11_win__entry ('-', -2); }
 char*  yx11_win_empty    (void)   { return yx11_win__entry ('-', -1); }
 char*  yx11_win_entry    (int n)  { return yx11_win__entry ('-',  n); }
+
+char*
+yx11_win_by_cur_unit   (char a_dir)
+{
+   short       n           =    0;
+   n = S_cwin;
+   S_cwin = S_uwin;
+   yx11_win__search ('>', a_dir, -1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
+   S_uwin = S_cwin;
+   S_cwin  = n;
+   return G_print;
+}
+
+char*
+yx11_win_by_win_unit    (long a_winid)
+{
+   short       n           =    0;
+   n = S_cwin;
+   S_cwin = S_uwin;
+   yx11_win__search ('w', -1, a_winid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, G_print);
+   S_uwin = S_cwin;
+   S_cwin  = n;
+   return G_print;
+}
 
 
 
