@@ -40,12 +40,19 @@
 #define    MAX_DESK    10
 typedef struct cDESK tDESK;
 static struct cDESK {
-   char          de_num;                    /* desktop sequence de_num            */
-   char          de_curr;                   /* is this the current desktop?   */
-   char          de_label     [LEN_LABEL];  /* english label for desktop      */
-   short         de_wide;                   /* desktop height                 */
-   short         de_tall;                   /* desktop height                 */
-   char          de_nwin;                   /* count of windows on desktop    */
+   /*---(reference)---------*/
+   char        de_num;                      /* desktop sequence de_num            */
+   /*---(key data)----------*/
+   char        de_label     [LEN_LABEL];    /* english label for desktop      */
+   char        de_curr;                     /* is this the current desktop?   */
+   /*---(position)----------*/
+   short       de_wide;                     /* desktop height                 */
+   short       de_tall;                     /* desktop height                 */
+   char        de_nwin;                     /* count of windows on desktop    */
+   /*---(internal)----------*/
+   char        de_mark;                     /* used when iterating            */
+   char        de_update;                   /* to find closed/old windows     */
+   /*---(done)--------------*/
 };
 static tDESK S_desks [MAX_DESK];
 char         S_ndesk      = 0;  /* total count                                */
@@ -69,11 +76,13 @@ yx11_desk_purge         (void)
    /*---(initialize)---------------------*/
    for (i = 0; i < MAX_DESK; ++i) {
       S_desks [i].de_num       = -1;
-      S_desks [i].de_curr      = '´';
       S_desks [i].de_label [0] = '\0';
+      S_desks [i].de_curr      = '´';
       S_desks [i].de_wide      = -1;
       S_desks [i].de_tall      = -1;
       S_desks [i].de_nwin      =  0;
+      S_desks [i].de_mark      = '´';
+      S_desks [i].de_update    = '´';
    }
    S_ndesk = 0;
    S_cdesk = 0;
@@ -107,6 +116,7 @@ yx11_desk__parse        (char a_recd [LEN_RECD])
    double      x_val       =  0.0;
    char        n           =   -1;
    char        c           =    0;
+   int         l           =    0;
    char        x_new       =  'y';
    char        x_num, x_curr;
    short       x_wide, x_tall;
@@ -121,15 +131,20 @@ yx11_desk__parse        (char a_recd [LEN_RECD])
    p = strtok_r (x_recd, q, &r);
    DEBUG_DESK   yLOG_point   ("p"         , p);
    /*---(walk fields)--------------------*/
-   while (p != NULL) {
+   --rce;  while (p != NULL) {
       /*---(prepare)---------------------*/
       DEBUG_DESK   yLOG_info    ("p"         , p);
       ++c;
       /*---(convert)---------------------*/
-      --rce;  switch (c) {
+      switch (c) {
       case 1  :  /*····················· desktop num */
          x_val = atoi (p);
-         /*> n = yX11_win_verify (x_val);                                             <*/
+         DEBUG_DESK   yLOG_value   ("x_val"     , x_val);
+         if (x_val < 0 || x_val > 7) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         n = yX11_desk_verify (x_val);
          DEBUG_DESK   yLOG_value   ("verify"    , n);
          if (n < 0) {
             DEBUG_DESK   yLOG_note    ("new desktop");
@@ -162,16 +177,39 @@ yx11_desk__parse        (char a_recd [LEN_RECD])
       case 9  :
          t = strchr (p, 'x');
          DEBUG_DESK   yLOG_point   ("t"         , t);
+         if (t == NULL) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
          t [0] = '\0';
          ++t;
          DEBUG_DESK   yLOG_info    ("p"         , p);
          x_wide = atoi (p);
          DEBUG_DESK   yLOG_value   ("x_wide"    , x_wide);
+         if (x_wide <= 100 || x_wide > 10000) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
          DEBUG_DESK   yLOG_info    ("t"         , t);
+         if (t == NULL) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
          x_tall = atoi (t);
          DEBUG_DESK   yLOG_value   ("x_tall"    , x_tall);
+         if (x_tall <= 100 || x_tall > 10000) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
          break;
       case 10 :
+         ystrltrim (p, ySTR_BOTH, LEN_RECD);
+         l = strlen (p);
+         DEBUG_DESK   yLOG_value   ("l"         , l);
+         if (l <= 0) {
+            DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
          ystrlcpy (x_label, p, LEN_LABEL);
          break;
       }
@@ -208,71 +246,78 @@ yx11_desk_inventory     (char a_real)
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
+   char        x_file      [LEN_HUND]  = "";
+   char        x_cmd       [LEN_HUND]  = "";
    FILE       *f           = NULL;
    char        x_recd      [LEN_RECD]  = "";
-   char        t           [LEN_LABEL] = "";
-   int         i           =    0;
    int         x_len       =    0;
-   char       *p           = NULL;
-   char       *q           = " ";
-   char       *r           = NULL;
+   int         x_read      =    0;
+   int         x_accept    =    0;
+   int         x_failed    =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(initialize)---------------------*/
    yx11_desk_purge ();
    /*---(generate data)------------------*/
    if (a_real == 'y') {
-      system ("chmod 0666 /tmp/yX11_desktops.txt 2>&1  > /dev/null");
-      rc = system ("wmctrl -d > /tmp/yX11_desktops.txt");
+      ystrlcpy (x_file, YX_DESKTOPS, LEN_HUND);
+      snprintf (x_cmd , LEN_HUND, "chmod 0666 %s  > /dev/null  2>&1", x_file);
+      system   (x_cmd);
+      snprintf (x_cmd , LEN_HUND, "wmctrl -d    > %s  2> /dev/null" , x_file);
+      system   (x_cmd);
+   } else {
+      ystrlcpy (x_file, YX_UDESKTOPS, LEN_HUND);
    }
    /*---(open)---------------------------*/
-   f = fopen ("/tmp/yX11_desktops.txt", "rt");
-   DEBUG_DESK   yLOG_point   ("fopen"     , f);
-   --rce;  if (f == NULL) {
+   rc = yENV_open (x_file, "", 'r', &f);
+   DEBUG_DESK   yLOG_value   ("open"      , rc);
+   DEBUG_DESK   yLOG_point   ("f"         , f);
+   --rce;  if (rc < 0 || f == NULL) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
    /*---(read and inventory)-------------*/
-   i = 0;
    while (1) {
-      fgets (x_recd, LEN_RECD, f);
-      if (feof (f))     break;
-      x_len = strlen (x_recd);
-      if (x_len < 10)  continue;
-      if (x_recd [x_len - 1] == '\n')   x_recd [--x_len] = '\0';
+      /*---(read and filter)-------------*/
+      rc = yENV_read (f, '-', '-', '-', '-', &x_read, &x_accept, x_recd, NULL, &x_len);
+      DEBUG_DESK   yLOG_value   ("read"      , rc);
+      if (rc <  0) {
+         DEBUG_DESK   yLOG_note    ("trouble reading");
+         break;
+      }
+      if (rc == RC_DONE) {
+         DEBUG_DESK   yLOG_note    ("end-of-file");
+         break;
+      }
       DEBUG_DESK   yLOG_complex ("x_recd"    , "%d) %2d[%s]", S_ndesk, x_len, x_recd);
-      if (x_len < 25)  continue;
-      p = strtok_r (x_recd, q, &r);
-      S_desks [S_ndesk].de_num   = atol (p);
-      p = strtok_r (NULL  , q, &r);
-      S_desks [S_ndesk].de_curr = p [0];
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , q, &r);
-      p = strtok_r (NULL  , "x", &r);
-      S_desks [S_ndesk].de_wide = atoi (p);
-      p = strtok_r (NULL  , q, &r);
-      S_desks [S_ndesk].de_tall = atoi (p);
-      x_len = strlen (p);
-      p += x_len + 1;
-      ystrltrim (p, ySTR_BOTH, LEN_DESC);
-      ystrlcpy (S_desks [S_ndesk].de_label, p, LEN_LABEL);
-      DEBUG_DESK   yLOG_complex ("result"    , "%d %c %-10.10s %4d %4d", S_desks [S_ndesk].de_num, S_desks [S_ndesk].de_curr, S_desks [S_ndesk].de_label, S_desks [S_ndesk].de_wide, S_desks [S_ndesk].de_tall);
-      ++S_ndesk;
+      /*---(parse)-----------------------*/
+      rc = yx11_desk__parse (x_recd);
+      DEBUG_DESK   yLOG_value   ("parse"     , rc);
+      if (rc <  0) {
+         DEBUG_DESK   yLOG_note    ("record failed");
+         ++x_failed;
+      }
+      /*---(done)------------------------*/
    }
    /*---(close)--------------------------*/
-   rc = fclose (f);
+   rc = yENV_close (&f);
    DEBUG_DESK   yLOG_value   ("fclose"    , rc);
-   --rce;  if (rc < 0) {
+   DEBUG_DESK   yLOG_point   ("f"         , f);
+   --rce;  if (rc < 0 || f != NULL) {
       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
+   /*---(report-out)---------------------*/
+   DEBUG_DESK   yLOG_value   ("x_read"    , x_read);
+   DEBUG_DESK   yLOG_value   ("x_accept"  , x_accept);
+   DEBUG_DESK   yLOG_value   ("x_failed"  , x_failed);
+   if (x_failed > 0) {
+      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
+      return 0;
+   }
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return 0;
+   return 1;
 }
 
 
@@ -283,6 +328,174 @@ yx11_desk_inventory     (char a_real)
 static void      o___SEARCH__________________o (void) {;}
 
 char   yX11_desk_count   (void)  { return S_ndesk; }
+
+char
+yx11_desk__search       (char a_type, char a_dir, char a_desk, char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], char *r_curr, short *r_wide, short *r_tall, char *r_nwin, char *r_count, char d_entry [LEN_HUND])
+{
+   /*---(locals)-----------+-----+-----+-*/
+   char        rce         =  -10;
+   char        rc          =    0;
+   char        n           =   -1;
+   int         i           =    0;
+   short       c           =    0;
+   /*---(header)-------------------------*/
+   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
+   /*---(default)------------------------*/
+   if (r_desk  != NULL)  *r_desk  = -1;
+   if (r_label != NULL)  strcpy (r_label, "");
+   if (r_curr  != NULL)  *r_curr  = '·';
+   if (r_wide  != NULL)  *r_wide  =  -1;
+   if (r_tall  != NULL)  *r_tall  =  -1;
+   if (r_nwin  != NULL)  *r_nwin  =   0;
+   if (r_count != NULL)  *r_count =   0;
+   if (d_entry != NULL)  strcpy (d_entry, "");
+   /*---(quick-out)----------------------*/
+   DEBUG_DESK   yLOG_value   ("S_ndesk"   , S_ndesk);
+   --rce;  if (S_ndesk == 0) {
+      if (d_entry != NULL) strcpy (d_entry, "(empty)");
+      DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
+      return rce;
+   }
+   DEBUG_DESK   yLOG_char    ("a_type"    , a_type);
+   /*---(cursoring)----------------------*/
+   --rce;  if (a_type == '>') {
+      DEBUG_DESK   yLOG_char    ("a_dir"     , a_dir);
+      n = S_cdesk;
+      DEBUG_CONF    yLOG_value   ("n"         , n);
+      switch (a_dir) {
+      case YDLST_HEAD  : case YDLST_DHEAD : case YDLST_MHEAD :
+         DEBUG_CONF    yLOG_note    ("go to head");
+         n = 0;            break;
+      case YDLST_PREV  : case YDLST_DPREV : case YDLST_MPREV :
+         DEBUG_CONF    yLOG_note    ("go to prev");
+         --n;              break;
+      case YDLST_CURR  : case YDLST_DCURR :
+         DEBUG_CONF    yLOG_note    ("stay at current");
+         break;
+      case YDLST_NEXT  : case YDLST_DNEXT : case YDLST_MNEXT :
+         DEBUG_CONF    yLOG_note    ("go to next");
+         ++n;              break;
+      case YDLST_TAIL  : case YDLST_DTAIL : case YDLST_MTAIL :
+         DEBUG_CONF    yLOG_note    ("go to tail");
+         n = S_ndesk - 1;   break;
+      default  :
+         DEBUG_DESK   yLOG_note    ("move not understood");
+         DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      DEBUG_CONF    yLOG_value   ("n"         , n);
+      /*---(check limits)----------------*/
+      if (n < 0) {
+         DEBUG_CONF    yLOG_note    ("attempted to go before head");
+         if (d_entry != NULL) strcpy (d_entry, "(underrun)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      if (n >= MAX_DESK) {
+         DEBUG_CONF    yLOG_note    ("attempted to go after max");
+         if (d_entry != NULL) strcpy (d_entry, "(overrun)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      if (n >= S_ndesk) {
+         DEBUG_CONF    yLOG_note    ("attempted to go after tail");
+         if (d_entry != NULL) strcpy (d_entry, "(n/a)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+   }
+   /*---(by window id)-------------------*/
+   else if (a_type != 0 && strchr ("dR°", a_type) != NULL) {
+      DEBUG_CONF   yLOG_value   ("a_desk"    , a_desk);
+      /*---(compile)------------------------*/
+      if (a_type == 'R') {
+         /*---(clear active markers)-----------*/
+         for (i = 0; i < S_ndesk; ++i)  S_desks [i].de_mark  = '´';
+         /*---(compile regex)------------------*/
+         DEBUG_RPTG   yLOG_info    ("a_regex"   , a_regex);
+         rc = yREGEX_comp (a_regex);
+         DEBUG_RPTG   yLOG_value   ("comp"      , rc);
+         if (rc < 0) {
+            DEBUG_RPTG   yLOG_exitr   (__FUNCTION__, rce);
+            return rce;
+         }
+         /*---(done)---------------------------*/
+      }
+      n = -1;
+      for (i = 0; i < S_ndesk; ++i) {
+         /*---(filter)-------------------*/
+         if (a_type == 'd' && S_desks [i].de_num  != a_desk)  continue;
+         if (a_type == '°' && S_desks [i].de_curr != '°')     continue;
+         /*---(regex)--------------------*/
+         if (a_type == 'R') {
+            rc = yREGEX_filter (S_desks [i].de_label);
+            DEBUG_RPTG   yLOG_value   ("regex"     , rc);
+            if (rc != 1)  continue;
+            S_desks [i].de_mark  = '°';
+         }
+         /*---(found)--------------------*/
+         ++c;
+         if (n < 0)  n  = i;
+         if (a_type == 'R')   continue;
+         break;
+         /*---(done)---------------------*/
+      }
+      /*---(identify trouble)------------*/
+      DEBUG_CONF    yLOG_value   ("n"         , n);
+      DEBUG_CONF    yLOG_value   ("c"         , c);
+      --rce;  if (n < 0) {
+         if (d_entry != NULL) strcpy (d_entry, "(n/a)");
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+   }
+   /*---(trouble)------------------------*/
+   else {
+      DEBUG_CONF    yLOG_note    ("no viable search type provided");
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+      return rce;
+   }
+   /*---(save position)------------------*/
+   S_cdesk  = n;
+   DEBUG_CONF    yLOG_value   ("S_cdesk"   , S_cdesk);
+   /*---(save-back)----------------------*/
+   if (r_desk  != NULL)  *r_desk  = S_desks [n].de_num;
+   if (r_label != NULL)  ystrlcpy (r_label, S_desks [n].de_label, LEN_LABEL);
+   if (r_curr  != NULL)  *r_curr  = S_desks [n].de_curr;
+   if (r_wide  != NULL)  *r_wide  = S_desks [n].de_wide;
+   if (r_tall  != NULL)  *r_tall  = S_desks [n].de_tall;
+   if (r_nwin  != NULL)  *r_nwin  = S_desks [n].de_nwin;
+   if (r_count != NULL)  *r_count = c;
+   if (d_entry != NULL)  ystrlcpy (d_entry, yx11_desk_entry (n) , LEN_HUND);
+   /*---(complete)-----------------------*/
+   DEBUG_DESK   yLOG_exit    (__FUNCTION__);
+   return n;
+}
+
+char
+yX11_desk_by_cursor     (char a_dir, char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND])
+{
+   return yx11_desk__search ('>', a_dir, -1, NULL, r_desk, r_label, NULL, r_wide, r_tall,  r_nwin, NULL, d_entry);
+}
+
+char
+yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND])
+{
+   return yx11_desk__search ('d', -1, a_desk, NULL, NULL, r_label, NULL, r_wide, r_tall,  r_nwin, NULL, d_entry);
+}
+
+char
+yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND])
+{
+   return yx11_desk__search ('°', -1, -1, NULL, r_desk, r_label, NULL, r_wide, r_tall,  r_nwin, NULL, d_entry);
+}
+
+char
+yX11_desk_verify        (char a_desk)
+{
+   return yx11_desk__search ('d', -1, a_desk, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+}
+
 
 
 /*====================------------------------------------====================*/
@@ -297,35 +510,6 @@ yx11_full_refresh       (char a_real)
    yx11_win_inventory   ('y');
    yx11_win_get_active  ('y');
    return 0;
-}
-
-char
-yX11_desk_current       (char *r_name)
-{
-   /*---(locals)-----------+-----+-----+-*/
-   char        rce         =  -10;
-   int         i           =    0;
-   char        n           =    0;
-   /*---(header)-------------------------*/
-   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   /*---(prepare)------------------------*/
-   if (r_name != NULL)  ystrlcpy (r_name, "", LEN_LABEL);
-   yx11_full_refresh  ('y');
-   DEBUG_DESK   yLOG_value   ("S_ndesk"   , S_ndesk);
-   /*---(search)-------------------------*/
-   for (i = 0; i < S_ndesk; ++i) {
-      /*---(filter)----------------------*/
-      DEBUG_DESK   yLOG_complex ("checking"  , "%d %c %-10.10s %4d %4d", S_desks [i].de_num, S_desks [i].de_curr, S_desks [i].de_label, S_desks [i].de_wide, S_desks [i].de_tall);
-      if (S_desks [i].de_curr != '*')  continue;
-      /*---(found)-----------------------*/
-      DEBUG_DESK   yLOG_note    ("FOUND");
-      if (r_name != NULL)  ystrlcpy (r_name, S_desks [i].de_label, LEN_LABEL);
-      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-      return i;
-   }
-   /*---(trouble)------------------------*/
-   DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
-   return rce;
 }
 
 char
@@ -345,7 +529,7 @@ yx11_desktop__cursor    (char a_action, char a_move, char *r_name)
    DEBUG_DESK   yLOG_complex ("args"      , "%c, %d, %p", a_action, a_move, r_name);
    /*---(prepare)------------------------*/
    if (r_name != NULL)  ystrlcpy (r_name, "", LEN_LABEL);
-   o  = yX11_desk_current (x_orig); /* never assume, update */
+   yX11_desk_whoami  (&o, x_orig, NULL, NULL, NULL, NULL);
    if (a_action == 'y')  n = o;
    DEBUG_DESK   yLOG_value   ("current"   , n);
    /*---(defense)------------------------*/
@@ -419,7 +603,7 @@ yx11_desktop__cursor    (char a_action, char a_move, char *r_name)
       rc = system (t);
       DEBUG_DESK   yLOG_value   ("system"    , rc);
       while (m != n && x_tries < 10) {
-         m  = yX11_desk_current (r_name);
+         yX11_desk_whoami  (&m, r_name, NULL, NULL, NULL, NULL);
          if (n == m)  break;
          usleep (100000);  /* appears to have a update/caching delay */
          ++x_tries;
@@ -458,12 +642,6 @@ yx11_desk_subwin        (char a_desk)
 }
 
 char
-yX11_desk_cursor        (char a_move, char *r_name)
-{
-   return yx11_desktop__cursor ('-', a_move, r_name);
-}
-
-char
 yX11_desk_goto          (char a_move)
 {
    return yx11_desktop__cursor ('y', a_move, NULL);
@@ -492,7 +670,8 @@ yx11_desktop__regex     (char a_action, char *a_regex, char *a_name, int *a_coun
       return rce;
    }
    /*---(update)-------------------------*/
-   n  = o  = yX11_desk_current (x_orig); /* never assume, update */
+   yX11_desk_whoami  (&o, x_orig, NULL, NULL, NULL, NULL);
+   n = 0;
    DEBUG_DESK   yLOG_value   ("current"   , n);
    /*---(compile)------------------------*/
    rc = yREGEX_comp (a_regex);
@@ -561,28 +740,47 @@ char*
 yx11_desk__entry        (char a_type, char n)
 {
    /*---(locals)-----------+-----+-----+-*/
-   char        x_temp      [LEN_HALF]  = "";
+   char        rce         =  -10;
    char        x_fil       =  '.';
    char        x_num       [LEN_SHORT] = "";
    char        x_label     [LEN_TITLE] = "";
    char        x_wide      [LEN_SHORT] = "";
    char        x_tall      [LEN_SHORT] = "";
    char        x_nwin      [LEN_SHORT] = "";
+   /*---(header)-------------------------*/
+   DEBUG_DESK   yLOG_enter   (__FUNCTION__);
+   DEBUG_DESK   yLOG_char    ("a_type"    , a_type);
    /*---(defenses)-----------------------*/
-   if (n <  -2)        return "(underflow)";
-   if (n >= S_ndesk)   return "(n/a)";
-   if (n >= MAX_DESK)  return "(overflow)";
+   DEBUG_DESK   yLOG_value   ("n"         , n);
+   --rce;  if (n <  -2) {
+      DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
+      return "(underflow)";
+   }
+   DEBUG_DESK   yLOG_value   ("S_ndesk"   , S_ndesk);
+   --rce;  if (n >= S_ndesk) {
+      DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
+      return "(n/a)";
+   }
+   DEBUG_DESK   yLOG_value   ("MAX_DESK"  , MAX_DESK);
+   --rce;  if (n >= MAX_DESK) {
+      DEBUG_DESK    yLOG_exitr   (__FUNCTION__, rce);
+      return "(overflow)";
+   }
    /*---(helpers)------------------------*/
    if (n == -2) {
-      if (a_type == '-')  ystrlcpy (G_print, "nu  label---------------  C  wide tall  nw  Ïæ", LEN_HUND);
-      else                ystrlcpy (G_print, "nu § label--------------- § C § wide § tall § nw § æ", LEN_HUND);
+      DEBUG_DESK   yLOG_note    ("show titles");
+      if (a_type == '-')  ystrlcpy  (G_print, "nu  label---------------   C   wide tall   nw   M U  Ï", LEN_HUND);
+      else                ystrlcpy  (G_print, "nu § label--------------- § C § wide § tall § nw § M § U § ", LEN_HUND);
       if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HUND);
+      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
       return G_print;
    }
    if (n == -1) {
-      if (a_type == '-')  ystrlcpy (G_print, "·-  ´···················  ´  ···- ···-  ·-  Ïæ", LEN_HUND);
-      else                ystrlcpy (G_print, "·- § ´··················· § ´ § ···- §···- § ·- § æ", LEN_HUND);
+      DEBUG_DESK   yLOG_note    ("show empyt");
+      if (a_type == '-')  ystrlcpy  (G_print, "·-  ´···················   ´   ···- ···-   ·-   ´ ´  Ï", LEN_HUND);
+      else                ystrlcpy  (G_print, "·- § ´··················· § ´ § ···- §···- § ·- § ´ § ´ § ", LEN_HUND);
       if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HUND);
+      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
       return G_print;
    }
    /*---(filler)-------------------------*/
@@ -594,17 +792,43 @@ yx11_desk__entry        (char a_type, char n)
    ystrlcpy (x_wide , yconv_4direct     (S_desks [n].de_wide   , 0.0, 4, '†', 'i', '0', '?', x_fil, '*', '0'), LEN_SHORT);
    ystrlcpy (x_tall , yconv_4direct     (S_desks [n].de_tall   , 0.0, 4, '†', 'i', '0', '?', x_fil, '*', '0'), LEN_SHORT);
    ystrlcpy (x_nwin , yconv_padn_direct (S_desks [n].de_nwin   ,  2, '†', x_fil, '?'), LEN_SHORT);
-   if (a_type == '-')  sprintf (G_print, "%-2.2s  %-20.20s  %c  %-4.4s %-4.4s  %-2.2s  Ï",       x_num, x_label, S_desks [n].de_curr, x_wide, x_tall, x_nwin);
-   else                sprintf (G_print, "%-2.2s § %-20.20s § %c § %-4.4s § %-4.4s § %-2.2s § ", x_num, x_label, S_desks [n].de_curr, x_wide, x_tall, x_nwin);
+   if (a_type == '-')  sprintf (G_print, "%-2.2s  %-20.20s   %c   %-4.4s %-4.4s   %-2.2s   %c %c  Ï",      x_num, x_label, S_desks [n].de_curr, x_wide, x_tall, x_nwin, S_desks [n].de_mark, S_desks [n].de_update);
+   else                sprintf (G_print, "%-2.2s § %-20.20s § %c § %-4.4s § %-4.4s § %-2.2s § %c § %c § ", x_num, x_label, S_desks [n].de_curr, x_wide, x_tall, x_nwin, S_desks [n].de_mark, S_desks [n].de_update);
+   DEBUG_DESK   yLOG_info    ("G_print"   , G_print);
    /*---(check for real file)------------*/
    if (a_type == 'F')  ystrldchg (G_print, '§', '', LEN_HUND);
    /*---(complete)-----------------------*/
+   DEBUG_DESK   yLOG_exit    (__FUNCTION__);
    return G_print;
 }
 
 char*  yx11_desk_titles   (void)   { return yx11_desk__entry ('-', -2); }
 char*  yx11_desk_empty    (void)   { return yx11_desk__entry ('-', -1); }
 char*  yx11_desk_entry    (char n) { return yx11_desk__entry ('-',  n); }
+
+char*
+yx11_desk_by_cur_unit   (char a_dir)
+{
+   short       n           =    0;
+   n = S_cdesk;
+   S_cdesk = S_udesk;
+   yx11_desk__search ('>', a_dir, -1, NULL, NULL, NULL, NULL, NULL, NULL,  NULL, NULL, G_print);
+   S_udesk = S_cdesk;
+   S_cdesk  = n;
+   return G_print;
+}
+
+char*
+yx11_desk_by_num_unit   (char a_desk)
+{
+   short       n           =    0;
+   n = S_cdesk;
+   S_cdesk = S_udesk;
+   yx11_desk__search ('d', -1, a_desk, NULL, NULL, NULL, NULL, NULL, NULL,  NULL, NULL, G_print);
+   S_udesk = S_cdesk;
+   S_cdesk  = n;
+   return G_print;
+}
 
 
 

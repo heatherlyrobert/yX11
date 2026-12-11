@@ -325,7 +325,7 @@ yx11_yvikeys__desktop   (char a_desk)
    /*---(cursoring)----------------------*/
    else {
       DEBUG_DESK   yLOG_char    ("a_desk"    , a_desk);
-      o  = yX11_desk_current (NULL);
+      yX11_desk_whoami  (&o, NULL, NULL, NULL, NULL, NULL);
       switch (a_desk) {
       case '[' : a_desk = 0;                    break;
       case '<' : a_desk = o - 1;                break;
@@ -377,9 +377,9 @@ yx11_yvikeys__winplay   (char a_type, uchar a_abbr, char d, short x, short y, sh
    }
    /*---(desktop)------------------------*/
    switch (a_type) {
-   case 'b' :  nd = yX11_desk_current (NULL);                        break;
+   case 'b' :  yX11_desk_whoami  (&nd, NULL, NULL, NULL, NULL, NULL);  break;
    case 'g' :  yX11_win_where (x_winid, &nd, NULL, NULL, NULL, NULL);  break;
-   default  :  nd = yx11_yvikeys__desktop (d);                       break;
+   default  :  nd = yx11_yvikeys__desktop (d);                         break;
    }
    DEBUG_DESK   yLOG_value   ("nd"        , nd);
    --rce;  if (nd < -1) {

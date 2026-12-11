@@ -106,13 +106,21 @@ char        yX11_window_names       (int a_max, int a_len, char *a_names []);
  */
 
 /*---(informational-only)-------------*/
-char        yX11_desk_current       (char *r_name);
 char        yX11_desk_cursor        (char a_move, char *r_name);
 char        yX11_desk_find          (char *a_regex, char *r_name, int *r_count);
 char        yX11_desk_verify        (char a_desk);
 /*---(updating)-----------------------*/
 char        yX11_desk_goto          (char a_move);
 
+
+
+/*===[[ yX11_desk.c ]]==================(··)==================================*/
+/*········´ ´··············search·´ ´···(··)··································*/
+char        yX11_desk_by_cursor     (char a_dir, char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_verify        (char a_desk);
+/*········´ ´················DONE·´ ´·········································*/
 
 
 

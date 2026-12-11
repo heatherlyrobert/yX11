@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1q"
-#define     P_VERTXT    "worked over basic yX11_desk and created yX11__entry"
+#define     P_VERNUM    "1.1r"
+#define     P_VERTXT    "yX11_desk__parse and inventory unit tested, yX11_desk__search working"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -257,12 +257,21 @@ extern  tXINIT  gXINIT;
 char        yx11_desk_purge         (void);
 char        yx11_desk_init          (void);
 /*········´ ´···········inventory·´ ´···(··)··································*/
+char        yx11_desk__parse        (char a_recd [LEN_RECD]);
+char        yx11_desk_inventory     (char a_real);
 /*········´ ´··············search·´ ´···(··)··································*/
+char        yx11_desk__search       (char a_type, char a_dir, char a_desk, char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], char *r_curr, short *r_wide, short *r_tall, char *r_nwin, char *r_count, char d_entry [LEN_HUND]);
+char        yX11_desk_by_cursor     (char a_dir, char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_verify        (char a_desk);
+char        yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
 /*········´ ´···········debugging·´ ´···(··)··································*/
 char*       yx11_desk__entry        (char a_type, char n);
 char*       yx11_desk_titles        (void);
 char*       yx11_desk_empty         (void);
 char*       yx11_desk_entry         (char n);
+char*       yx11_desk_by_cur_unit   (char a_dir);
+char*       yx11_desk_by_num_unit   (char a_desk);
 /*········´ ´················DONE·´ ´·········································*/
 
 
@@ -319,10 +328,7 @@ int         yX11__error             (Display *a_disp, XErrorEvent *a_event);
 char        yx11_desk_addwin        (char a_desk);
 char        yx11_desk_subwin        (char a_desk);
 /*---(program)--------------*/
-char        yx11_desk_purge         (void);
-char        yx11_desk_init          (void);
 /*---(inventory)------------*/
-char        yx11_desk_inventory     (char a_real);
 char        yx11_full_refresh       (char a_real);
 char*       yX11__unit_desk         (char *a_question, int a_num);
 

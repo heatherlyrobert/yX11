@@ -937,7 +937,8 @@ yx11_win__activate      (long a_winid, char a_desk)
 char
 yX11_win_bring          (long a_winid)
 {
-   char d = yX11_desk_current (NULL);
+   char d    =  0;
+   yX11_desk_whoami  (&d, NULL, NULL, NULL, NULL, NULL);
    yx11_loc_exact     (a_winid, d, -1, -1, -1, -1);
    yx11_win__activate (a_winid, d);
    return 0;
