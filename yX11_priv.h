@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1r"
-#define     P_VERTXT    "yX11_desk__parse and inventory unit tested, yX11_desk__search working"
+#define     P_VERNUM    "1.1s"
+#define     P_VERTXT    "yX11_desk_by_cursor unit-tested !!!"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -263,6 +263,7 @@ char        yx11_desk_inventory     (char a_real);
 char        yx11_desk__search       (char a_type, char a_dir, char a_desk, char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], char *r_curr, short *r_wide, short *r_tall, char *r_nwin, char *r_count, char d_entry [LEN_HUND]);
 char        yX11_desk_by_cursor     (char a_dir, char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
 char        yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_by_regex      (char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
 char        yX11_desk_verify        (char a_desk);
 char        yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
 /*········´ ´···········debugging·´ ´···(··)··································*/

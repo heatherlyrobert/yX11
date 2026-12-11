@@ -485,6 +485,12 @@ yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, s
 }
 
 char
+yX11_desk_by_regex      (char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND])
+{
+   return yx11_desk__search ('R', -1, -1, a_regex, r_desk, r_label, NULL, r_wide, r_tall,  r_nwin, NULL, d_entry);
+}
+
+char
 yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND])
 {
    return yx11_desk__search ('°', -1, -1, NULL, r_desk, r_label, NULL, r_wide, r_tall,  r_nwin, NULL, d_entry);
