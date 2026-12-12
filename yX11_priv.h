@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1s"
-#define     P_VERTXT    "yX11_desk_by_cursor unit-tested !!!"
+#define     P_VERNUM    "1.1t"
+#define     P_VERTXT    "yX11_desk.c is complete with actions also (unit-tested)"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -252,6 +252,12 @@ extern  tXINIT  gXINIT;
 
 
 
+/*===[[ yX11_base.c ]]==================(··)==================================*/
+/*········´ ´·············program·´ ´···(·2)··································*/
+char        yX11_reset              (void);
+
+
+
 /*===[[ yX11_desk.c ]]==================(··)==================================*/
 /*········´ ´·············program·´ ´···(·2)··································*/
 char        yx11_desk_purge         (void);
@@ -266,6 +272,11 @@ char        yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], shor
 char        yX11_desk_by_regex      (char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
 char        yX11_desk_verify        (char a_desk);
 char        yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+/*········´ ´·············actions·´ ´···(··)··································*/
+char        yx11_desk__change       (char a_desk);
+char        yX11_desk_cursor        (char a_dir);
+char        yX11_desk_goto          (char a_desk);
+char        yX11_desk_regex         (char a_regex [LEN_HUND]);
 /*········´ ´···········debugging·´ ´···(··)··································*/
 char*       yx11_desk__entry        (char a_type, char n);
 char*       yx11_desk_titles        (void);

@@ -106,7 +106,6 @@ char        yX11_window_names       (int a_max, int a_len, char *a_names []);
  */
 
 /*---(informational-only)-------------*/
-char        yX11_desk_cursor        (char a_move, char *r_name);
 char        yX11_desk_find          (char *a_regex, char *r_name, int *r_count);
 char        yX11_desk_verify        (char a_desk);
 /*---(updating)-----------------------*/

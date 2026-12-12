@@ -92,6 +92,15 @@ yx11_base_defense       (void)
 }
 
 char
+yx11_full_refresh       (char a_real)
+{
+   yx11_desk_inventory  (a_real);
+   yx11_win_inventory   (a_real);
+   yx11_win_get_active  (a_real);
+   return 0;
+}
+
+char
 yX11_reset              (void)
 {
    yx11_desk_init ();

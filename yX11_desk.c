@@ -257,7 +257,7 @@ yx11_desk_inventory     (char a_real)
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(initialize)---------------------*/
-   yx11_desk_purge ();
+   /*> yx11_desk_purge ();                                                            <*/
    /*---(generate data)------------------*/
    if (a_real == 'y') {
       ystrlcpy (x_file, YX_DESKTOPS, LEN_HUND);
@@ -384,6 +384,26 @@ yx11_desk__search       (char a_type, char a_dir, char a_desk, char a_regex [LEN
          return rce;
       }
       DEBUG_CONF    yLOG_value   ("n"         , n);
+      /*---(handle filtered)-------------*/
+      switch (a_dir) {
+      case YDLST_MHEAD :
+         DEBUG_CONF    yLOG_note    ("go to first filtered");
+         for (; n < S_ndesk; ++n)  { if (S_desks [n].de_mark == '°')  break; }
+         break;
+      case YDLST_MPREV :
+         DEBUG_CONF    yLOG_note    ("go to prev filtered");
+         for (; n >= 0; --n)       { if (S_desks [n].de_mark == '°')  break; } 
+         break;
+      case YDLST_MNEXT :
+         DEBUG_CONF    yLOG_note    ("go to next filtered");
+         for (; n < S_ndesk; ++n)  { if (S_desks [n].de_mark == '°')  break; }
+         break;
+      case YDLST_MTAIL :
+         DEBUG_CONF    yLOG_note    ("go to last filtered");
+         for (; n >= 0; --n)       { if (S_desks [n].de_mark == '°')  break; }
+         break;
+      }
+      DEBUG_CONF    yLOG_value   ("n"         , n);
       /*---(check limits)----------------*/
       if (n < 0) {
          DEBUG_CONF    yLOG_note    ("attempted to go before head");
@@ -411,6 +431,14 @@ yx11_desk__search       (char a_type, char a_dir, char a_desk, char a_regex [LEN
       if (a_type == 'R') {
          /*---(clear active markers)-----------*/
          for (i = 0; i < S_ndesk; ++i)  S_desks [i].de_mark  = '´';
+         /*---(check for clear-only)-----------*/
+         DEBUG_RPTG   yLOG_point   ("a_regex"   , a_regex);
+         if (a_regex == NULL || a_regex [0] == '\0') {
+            DEBUG_RPTG   yLOG_note    ("request to clear regex marks");
+            if (r_desk  != NULL)  *r_desk  = S_cdesk;
+            DEBUG_RPTG   yLOG_exit    (__FUNCTION__);
+            return S_cdesk;
+         }
          /*---(compile regex)------------------*/
          DEBUG_RPTG   yLOG_info    ("a_regex"   , a_regex);
          rc = yREGEX_comp (a_regex);
@@ -505,131 +533,236 @@ yX11_desk_verify        (char a_desk)
 
 
 /*====================------------------------------------====================*/
-/*===----                       handling desktops                      ----===*/
+/*===----                       desktop actions                        ----===*/
 /*====================------------------------------------====================*/
-static void      o___DESKTOPS________________o (void) {;}
+static void      o___ACTIONS_________________o (void) {;}
 
 char
-yx11_full_refresh       (char a_real)
-{
-   yx11_desk_inventory  ('y');
-   yx11_win_inventory   ('y');
-   yx11_win_get_active  ('y');
-   return 0;
-}
-
-char
-yx11_desktop__cursor    (char a_action, char a_move, char *r_name)
+yx11_desk__change       (char a_desk)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
    char        rc          =    0;
-   char        t           [LEN_HUND]  = "";
-   char        x_orig      [LEN_LABEL] = "";
-   char        o           =    0;
-   static char n           =    0;
-   char        m           =   -1;
+   char        x_old       =    0;
+   char        x_cmd       [LEN_HUND]  = "";
+   char        x_new       =   -1;
    char        x_tries     =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("args"      , "%c, %d, %p", a_action, a_move, r_name);
-   /*---(prepare)------------------------*/
-   if (r_name != NULL)  ystrlcpy (r_name, "", LEN_LABEL);
-   yX11_desk_whoami  (&o, x_orig, NULL, NULL, NULL, NULL);
-   if (a_action == 'y')  n = o;
-   DEBUG_DESK   yLOG_value   ("current"   , n);
    /*---(defense)------------------------*/
-   DEBUG_DESK   yLOG_value   ("S_ndesk"   , S_ndesk);
-   --rce;  if (n < 0 || S_ndesk == 0) {
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+   DEBUG_DESK   yLOG_value   ("a_desk"    , a_desk);
+   --rce;  if (a_desk < 0 || a_desk > S_ndesk) {
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
-   /*---(direct move)--------------------*/
-   --rce;  if (a_move >= 0 && a_move <= 9) {
-      DEBUG_DESK   yLOG_note    ("move by reference");
-      n = a_move;
+   rc = yX11_desk_whoami  (&x_old, NULL, NULL, NULL, NULL, NULL);
+   DEBUG_DESK   yLOG_value   ("x_old"     , x_old);
+   --rce;  if (rc < 0) {
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+      return rce;
    }
-   else if (a_move >= '0' && a_move <= '9') {
-      DEBUG_DESK   yLOG_note    ("move by reference");
-      n = a_move - '0';
+   /*---(quick-out)----------------------*/
+   --rce;  if (a_desk == x_old) {
+      DEBUG_CONF    yLOG_note    ("already there");
+      DEBUG_CONF    yLOG_exit    (__FUNCTION__);
+      return x_old;
    }
-   /*---(cursoring)----------------------*/
-   else {
-      switch (a_move) {
-      case YDLST_HEAD :
-         DEBUG_DESK   yLOG_note    ("move to first");
-         n = 0;
-         break;
-      case YDLST_NEXT :  case 'k' :
-         DEBUG_DESK   yLOG_note    ("move to next");
-         ++n;
-         break;
-      case YDLST_CURR :
-         DEBUG_DESK   yLOG_note    ("move to current");
-         break;
-      case YDLST_PREV :  case 'b' :
-         DEBUG_DESK   yLOG_note    ("move to previous");
-         --n;
-         break;
-      case YDLST_TAIL :
-         DEBUG_DESK   yLOG_note    ("move to last");
-         n = S_ndesk - 1;
-         break;
-      default  :
-         DEBUG_DESK   yLOG_note    ("move not understood");
-         DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+   /*---(request change)--------------*/
+   sprintf (x_cmd, "wmctrl -i -s %d", a_desk);
+   DEBUG_DESK   yLOG_info    ("x_cmd"     , x_cmd);
+   rc = system (x_cmd);
+   DEBUG_DESK   yLOG_value   ("system"    , rc);
+   /*---(monitor)---------------------*/
+   --rce;  while (x_new != a_desk && x_tries < 10) {
+      /*---(brief pause)--------------*/
+      usleep (100000);  /* appears to have a update/caching delay */
+      ++x_tries;
+      /*---(re-inventory)-------------*/
+      rc = yx11_desk_inventory ('y');
+      DEBUG_DESK   yLOG_value   ("refresh"   , rc);
+      if (rc < 0) {
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
          return rce;
       }
+      /*---(check active)-------------*/
+      rc = yX11_desk_whoami  (&x_new, NULL, NULL, NULL, NULL, NULL);
+      DEBUG_DESK   yLOG_value   ("whoami"    , rc);
+      if (rc < 0) {
+         DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
+         return rce;
+      }
+      DEBUG_DESK   yLOG_value   ("x_new"     , x_new);
+      /*---(done)---------------------*/
    }
-   /*---(range checking)-----------------*/
-   DEBUG_DESK   yLOG_value   ("requested" , n);
-   --rce;  if (n < 0) {
-      DEBUG_DESK   yLOG_note    ("before start, updated to head");
-      n = 0;
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+   /*---(check for trouble)--------------*/
+   --rce;  if (x_tries >= 10) {
+      DEBUG_CONF    yLOG_note    ("never verified change");
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
       return rce;
    }
-   --rce;  if (n >= S_ndesk) {
-      DEBUG_DESK   yLOG_note    ("before after end, updated to tail");
-      n = S_ndesk - 1;
-      DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);
+   /*---(update active window)-----------*/
+   rc = yx11_win_get_active ('y');
+   DEBUG_DESK   yLOG_value   ("active"    , rc);
+   --rce;  if (rc < 0) {
+      DEBUG_CONF    yLOG_exitr   (__FUNCTION__, rce);
       return rce;
-   }
-   /*---(change desktop)-----------------*/
-   if (a_action == 'y') {
-      /*---(shortcut for no move)--------*/
-      if (n == o) {
-         if (r_name != NULL)  ystrlcpy (r_name, x_orig, LEN_LABEL);
-         DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-         return o;
-      }
-      /*---(handle changes)--------------*/
-      sprintf (t, "wmctrl -i -s %d", n);
-      DEBUG_DESK   yLOG_info    ("t"         , t);
-      rc = system (t);
-      DEBUG_DESK   yLOG_value   ("system"    , rc);
-      while (m != n && x_tries < 10) {
-         yX11_desk_whoami  (&m, r_name, NULL, NULL, NULL, NULL);
-         if (n == m)  break;
-         usleep (100000);  /* appears to have a update/caching delay */
-         ++x_tries;
-      }
-      /*---(update current)-----------------*/
-      DEBUG_DESK   yLOG_value   ("current"   , n);
-   } else {
-      if (r_name != NULL)  ystrlcpy (r_name, S_desks [n].de_label, LEN_LABEL);
    }
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return n;
+   return x_new;
 }
 
+char
+yX11_desk_cursor        (char a_dir)
+{
+   /*---(locals)-----------+-----+-----+-*/
+   char        rce         =  -10;
+   char        rc          =    0;
+   char        x_desk      =    0;
+   rc = yX11_desk_by_cursor (a_dir, &x_desk, NULL, NULL, NULL, NULL, NULL);
+   --rce;  if (rc < 0) return rce;
+   rc = yx11_desk__change (x_desk);
+   --rce;  if (rc < 0) return rce;
+   return rc;
+}
+
+char
+yX11_desk_goto          (char a_desk)
+{
+   /*---(locals)-----------+-----+-----+-*/
+   char        rce         =  -10;
+   char        rc          =    0;
+   rc = yx11_desk__change (a_desk);
+   --rce;  if (rc < 0) return rce;
+   return rc;
+}
+
+char
+yX11_desk_regex         (char a_regex [LEN_HUND])
+{
+   /*---(locals)-----------+-----+-----+-*/
+   char        rce         =  -10;
+   char        rc          =    0;
+   char        x_desk      =    0;
+   rc = yX11_desk_by_regex (a_regex, &x_desk, NULL, NULL, NULL, NULL, NULL);
+   --rce;  if (rc < 0) return rce;
+   rc = yx11_desk__change (x_desk);
+   --rce;  if (rc < 0) return rce;
+   return rc;
+}
+
+/*> char                                                                                   <* 
+ *> yx11_desktop__cursor    (char a_action, char a_move, char *r_name)                     <* 
+ *> {                                                                                      <* 
+ *>    /+---(locals)-----------+-----+-----+-+/                                            <* 
+ *>    char        rce         =  -10;                                                     <* 
+ *>    char        rc          =    0;                                                     <* 
+ *>    char        t           [LEN_HUND]  = "";                                           <* 
+ *>    char        x_orig      [LEN_LABEL] = "";                                           <* 
+ *>    char        o           =    0;                                                     <* 
+ *>    static char n           =    0;                                                     <* 
+ *>    char        m           =   -1;                                                     <* 
+ *>    char        x_tries     =    0;                                                     <* 
+ *>    /+---(header)-------------------------+/                                            <* 
+ *>    DEBUG_DESK   yLOG_enter   (__FUNCTION__);                                           <* 
+ *>    DEBUG_DESK   yLOG_complex ("args"      , "%c, %d, %p", a_action, a_move, r_name);   <* 
+ *>    /+---(prepare)------------------------+/                                            <* 
+ *>    if (r_name != NULL)  ystrlcpy (r_name, "", LEN_LABEL);                              <* 
+ *>    yX11_desk_whoami  (&o, x_orig, NULL, NULL, NULL, NULL);                             <* 
+ *>    if (a_action == 'y')  n = o;                                                        <* 
+ *>    DEBUG_DESK   yLOG_value   ("current"   , n);                                        <* 
+ *>    /+---(defense)------------------------+/                                            <* 
+ *>    DEBUG_DESK   yLOG_value   ("S_ndesk"   , S_ndesk);                                  <* 
+ *>    --rce;  if (n < 0 || S_ndesk == 0) {                                                <* 
+ *>       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                   <* 
+ *>       return rce;                                                                      <* 
+ *>    }                                                                                   <* 
+ *>    /+---(direct move)--------------------+/                                            <* 
+ *>    --rce;  if (a_move >= 0 && a_move <= 9) {                                           <* 
+ *>       DEBUG_DESK   yLOG_note    ("move by reference");                                 <* 
+ *>       n = a_move;                                                                      <* 
+ *>    }                                                                                   <* 
+ *>    else if (a_move >= '0' && a_move <= '9') {                                          <* 
+ *>       DEBUG_DESK   yLOG_note    ("move by reference");                                 <* 
+ *>       n = a_move - '0';                                                                <* 
+ *>    }                                                                                   <* 
+ *>    /+---(cursoring)----------------------+/                                            <* 
+ *>    else {                                                                              <* 
+ *>       switch (a_move) {                                                                <* 
+ *>       case YDLST_HEAD :                                                                <* 
+ *>          DEBUG_DESK   yLOG_note    ("move to first");                                  <* 
+ *>          n = 0;                                                                        <* 
+ *>          break;                                                                        <* 
+ *>       case YDLST_NEXT :  case 'k' :                                                    <* 
+ *>          DEBUG_DESK   yLOG_note    ("move to next");                                   <* 
+ *>          ++n;                                                                          <* 
+ *>          break;                                                                        <* 
+ *>       case YDLST_CURR :                                                                <* 
+ *>          DEBUG_DESK   yLOG_note    ("move to current");                                <* 
+ *>          break;                                                                        <* 
+ *>       case YDLST_PREV :  case 'b' :                                                    <* 
+ *>          DEBUG_DESK   yLOG_note    ("move to previous");                               <* 
+ *>          --n;                                                                          <* 
+ *>          break;                                                                        <* 
+ *>       case YDLST_TAIL :                                                                <* 
+ *>          DEBUG_DESK   yLOG_note    ("move to last");                                   <* 
+ *>          n = S_ndesk - 1;                                                              <* 
+ *>          break;                                                                        <* 
+ *>       default  :                                                                       <* 
+ *>          DEBUG_DESK   yLOG_note    ("move not understood");                            <* 
+ *>          DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                <* 
+ *>          return rce;                                                                   <* 
+ *>       }                                                                                <* 
+ *>    }                                                                                   <* 
+ *>    /+---(range checking)-----------------+/                                            <* 
+ *>    DEBUG_DESK   yLOG_value   ("requested" , n);                                        <* 
+ *>    --rce;  if (n < 0) {                                                                <* 
+ *>       DEBUG_DESK   yLOG_note    ("before start, updated to head");                     <* 
+ *>       n = 0;                                                                           <* 
+ *>       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                   <* 
+ *>       return rce;                                                                      <* 
+ *>    }                                                                                   <* 
+*>    --rce;  if (n >= S_ndesk) {                                                         <* 
+   *>       DEBUG_DESK   yLOG_note    ("before after end, updated to tail");                 <* 
+      *>       n = S_ndesk - 1;                                                                 <* 
+      *>       DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                   <* 
+      *>       return rce;                                                                      <* 
+      *>    }                                                                                   <* 
+      *>    /+---(change desktop)-----------------+/                                            <* 
+      *>    if (a_action == 'y') {                                                              <* 
+         *>       /+---(shortcut for no move)--------+/                                            <* 
+            *>       if (n == o) {                                                                    <* 
+               *>          if (r_name != NULL)  ystrlcpy (r_name, x_orig, LEN_LABEL);                    <* 
+                  *>          DEBUG_DESK   yLOG_exit    (__FUNCTION__);                                     <* 
+                  *>          return o;                                                                     <* 
+                  *>       }                                                                                <* 
+                  *>       /+---(handle changes)--------------+/                                            <* 
+                  *>       sprintf (t, "wmctrl -i -s %d", n);                                               <* 
+                  *>       DEBUG_DESK   yLOG_info    ("t"         , t);                                     <* 
+                  *>       rc = system (t);                                                                 <* 
+                  *>       DEBUG_DESK   yLOG_value   ("system"    , rc);                                    <* 
+                  *>       while (m != n && x_tries < 10) {                                                 <* 
+                     *>          yX11_desk_whoami  (&m, r_name, NULL, NULL, NULL, NULL);                       <* 
+                        *>          if (n == m)  break;                                                           <* 
+                        *>          usleep (100000);  /+ appears to have a update/caching delay +/                <* 
+                        *>          ++x_tries;                                                                    <* 
+                        *>       }                                                                                <* 
+                        *>       /+---(update current)-----------------+/                                         <* 
+                        *>       DEBUG_DESK   yLOG_value   ("current"   , n);                                     <* 
+                        *>    } else {                                                                            <* 
+                           *>       if (r_name != NULL)  ystrlcpy (r_name, S_desks [n].de_label, LEN_LABEL);         <* 
+                              *>    }                                                                                   <* 
+                              *>    /+---(complete)-----------------------+/                                            <* 
+                              *>    DEBUG_DESK   yLOG_exit    (__FUNCTION__);                                           <* 
+                              *>    return n;                                                                           <* 
+                              *> }                                                                                      <*/
 
 
-/*====================------------------------------------====================*/
-/*===----                     counting assistance                      ----===*/
-/*====================------------------------------------====================*/
-static void      o___COUNTERS________________o (void) {;}
+
+                              /*====================------------------------------------====================*/
+                              /*===----                     counting assistance                      ----===*/
+                              /*====================------------------------------------====================*/
+                              static void      o___COUNTERS________________o (void) {;}
 
 char
 yx11_desk_addwin        (char a_desk)
@@ -645,12 +778,6 @@ yx11_desk_subwin        (char a_desk)
    if (a_desk < 0 || a_desk >= S_ndesk)  return 0;
    --S_desks [a_desk].de_nwin;
    return 0;
-}
-
-char
-yX11_desk_goto          (char a_move)
-{
-   return yx11_desktop__cursor ('y', a_move, NULL);
 }
 
 char

@@ -430,6 +430,11 @@ yx11_win__parse_active  (char a_recd [LEN_RECD])
    DEBUG_DESK   yLOG_info    ("p"         , p);
    yconv_2hex (p, &x_winid, NULL);
    DEBUG_DESK   yLOG_ullong  ("x_winid"   , x_winid);
+   /*---(quick-out)----------------------*/
+   if (strcmp (p, "0x0") == 0 && x_winid == 0) {
+      DEBUG_DESK   yLOG_exit    (__FUNCTION__);
+      return 0;
+   }
    /*---(mark window)--------------------*/
    for (i = 0; i < S_nwin; ++i) {
       DEBUG_DESK   yLOG_complex ("checking"  , "%d %10d %2d %s", i, S_wins [i].wi_winid, S_wins [i].wi_desk, S_wins  [i].wi_title);
