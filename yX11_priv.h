@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1t"
-#define     P_VERTXT    "yX11_desk.c is complete with actions also (unit-tested)"
+#define     P_VERNUM    "1.1u"
+#define     P_VERTXT    "yX11_desk.c window counter functions are unit-tested"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -288,7 +288,7 @@ char*       yx11_desk_by_num_unit   (char a_desk);
 
 
 
-/*===[[ yX11_win.c ]]===================(··)==================================*/
+/*===[[ yX11_win.c ]]===============(27)======================================*/
 /*········´ ´·············program·´ ´···(·3)··································*/
 char        yx11_win__wipe          (int n);
 char        yx11_win_purge          (void);
@@ -310,7 +310,11 @@ short       yX11_win_where          (long a_winid, char *r_desk, short *r_left, 
 short       yX11_win_whoami         (long *r_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall); 
 short       yX11_win_verify         (long a_winid);
 long        yX11_win_current        (char r_title [LEN_HUND], char *r_desk);
-/*········´ ´···········debugging·´ ´·········································*/
+/*········´ ´············counters·´ ´···(·3)··································*/
+char        yx11_desk_clear_wins    (void);
+char        yx11_desk_add_win       (char a_desk);
+char        yx11_desk_sub_win       (char a_desk);
+/*········´ ´···········debugging·´ ´···(·6)··································*/
 char*       yx11_win__entry         (char a_type, short n);
 char*       yx11_win_titles         (void);
 char*       yx11_win_empty          (void);
@@ -337,12 +341,10 @@ int         yX11__error             (Display *a_disp, XErrorEvent *a_event);
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
 
 /*---(counters)-------------*/
-char        yx11_desk_addwin        (char a_desk);
-char        yx11_desk_subwin        (char a_desk);
 /*---(program)--------------*/
 /*---(inventory)------------*/
 char        yx11_full_refresh       (char a_real);
-char*       yX11__unit_desk         (char *a_question, int a_num);
+/*> char*       yX11__unit_desk         (char *a_question, int a_num);                <*/
 
 
 

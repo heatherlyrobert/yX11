@@ -41,11 +41,11 @@
 /*====================------------------------------------====================*/
 static void      o___TERMS___________________o (void) {;}
 
-#define   MAX_TINTS       50
+#define   MAX_TINTS       30
 static struct {
-   char        abbr;
-   char       *terse;
-   char       *tint;
+   char        ti_abbr;
+   char        ti_terse    [LEN_TERSE];
+   char        ti_tint     [LEN_TERSE];
 } s_tints [MAX_TINTS] = {
    { 'w', "brown"          , "0x994422"       },
    { 'r', "red"            , "0xdd0000"       },
@@ -66,134 +66,101 @@ static struct {
    { 's', "steel"          , "0x666666"       },
    { 'k', "black"          , "0x000000"       },
    { 'c', "clear"          , "0xffffff"       },
-   /*> /+---(clears)-------------------------+/                                       <* 
-    *> { 'c', 'c', "clear"          , "clear"          },                             <* 
-    *> /+---(browns)-------------------------+/                                       <* 
-    *> { 'e', 'w', "peru"           , "peru"           },                             <* 
-    *> { 'n', 'w', "sienna"         , "sienna"         },                             <* 
-    *> { 's', 'w', "salmon"         , "salmon"         },                             <* 
-    *> { 'x', 'w', "chocolate"      , "chocolate"      },                             <* 
-    *> { 'w', 'w', "brown"          , "brown"          },                             <* 
-    *> /+---(greens)-------------------------+/                                       <* 
-    *> { 'g', 'g', "green"          , "green"          },                             <* 
-    *> { 'f', 'g', "forest"         , "forestgreen"    },                             <* 
-    *> { 'l', 'g', "lawn"           , "lawngreen"      },                             <* 
-    *> /+---(yellows)------------------------+/                                       <* 
-    *> { 'y', 'y', "yellow"         , "yellow"         },                             <* 
-    *> { 'd', 'y', "golden"         , "goldenrod"      },                             <* 
-    *> { 'z', 'y', "orange"         , "darkorange"     },                             <* 
-    *> /+---(blues)--------------------------+/                                       <* 
-    *> { 'b', 'b', "blue"           , "blue"           },                             <* 
-    *> { 'a', 'b', "cyan"           , "cyan"           },                             <* 
-    *> { 'q', 'b', "turquoise"      , "mediumturquoise"},                             <* 
-    *> { 'u', 'b', "steel"          , "steelblue"      },                             <* 
-    *> /+---(reds)---------------------------+/                                       <* 
-    *> { 'r', 'r', "red"            , "red"            },                             <* 
-    *> { 't', 'r', "tomato"         , "tomato"         },                             <* 
-    *> /+---(reds)---------------------------+/                                       <* 
-    *> { 'm', 'p', "magenta"        , "magenta"        },                             <* 
-    *> { 'v', 'p', "voilet"         , "voilet"         },                             <* 
-    *> { 'p', 'p', "purple"         , "purple4"        },                             <* 
-    *> /+---(non-trans)----------------------+/                                       <* 
-    *> { 'k', 'n', "blk/grn"        , "green"          },                             <* 
-    *> { 'h', 'n', "blk/yel"        , "goldenrod"      },                             <* 
-    *> { 'i', 'n', "blk/red"        , "red"            },                             <* 
-    *> { 'j', 'n', "blk/pur"        , "purple"         },                             <*/
    /*---(done)---------------------------*/
-   {  0 ,  0 , NULL             , NULL             },
+   {  0 , NULL             , NULL             },
 };
 
 long
 yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color)
 {
-   /*> /+---(locals)-----------+-----+-----+-+/                                                                 <* 
-    *> char        rce         =  -10;                                                                          <* 
-    *> char        rc          =    0;                                                                          <* 
-    *> char        x_pre       [LEN_HUND]  = "";                                                                <* 
-    *> char        x_loc       [LEN_HUND]  = "";                                                                <* 
-    *> char        x_suf       [LEN_HUND]  = "";                                                                <* 
-    *> char        x_cmd       [LEN_RECD]  = "";                                                                <* 
-    *> short       x, y, w, t;                                                                                  <* 
-    *> int         c           =    0;                                                                          <* 
-    *> int         x_tries     =    0;                                                                          <* 
-    *> long        x_id        =    0;                                                                          <* 
-    *> int         x_len       =    0;                                                                          <* 
-    *> int         i           =    0;                                                                          <* 
-    *> int         n           =   -1;                                                                          <* 
-    *> char        nd          =    0;                                                                          <* 
-    *> /+---(header)-------------------------+/                                                                 <* 
-    *> DEBUG_DESK   yLOG_enter   (__FUNCTION__);                                                                <* 
-    *> /+---(defense)------------------------+/                                                                 <* 
-    *> /+> rc = yx11_base_defense ();                                                     <*                    <* 
-    *>  *> DEBUG_DESK   yLOG_value   ("defense"   , rc);                                  <*                    <* 
-    *>  *> --rce;  if (rc < 0) {                                                          <*                    <* 
-    *>  *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                              <*                    <* 
-    *>  *>    return rce;                                                                 <*                    <* 
-    *>  *> }                                                                              <+/                   <* 
-    *> /+---(defense)------------------------+/                                                                 <* 
-    *> nd = yx11_yvikeys__desktop   (a_desk);                                                                   <* 
-    *> DEBUG_DESK   yLOG_value   ("nd"        , nd);                                                            <* 
-    *> --rce;  if (nd < -1) {                                                                                   <* 
-    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                        <* 
-    *>    return rce;                                                                                           <* 
-    *> }                                                                                                        <* 
-    *> /+---(defense)------------------------+/                                                                 <* 
-    *> x_len = strlen (a_color);                                                                                <* 
-    *> --rce;  if (x_len == 0) {                                                                                <* 
-    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                        <* 
-    *>    return rce;                                                                                           <* 
-    *> }                                                                                                        <* 
-    *> DEBUG_DESK   yLOG_info    ("a_color"   , a_color);                                                       <* 
-    *> for (i = 0; i < MAX_TINTS; ++i) {                                                                        <* 
-    *>    if (s_tints [i].abbr == 0)                                      break;                                <* 
-    *>    if (x_len == 1)  if (s_tints [i].abbr != a_color [0])           continue;                             <* 
-    *>    if (x_len >  1)  if (strcmp (s_tints [i].terse, a_color) != 0)  continue;                             <* 
-    *>    n = i;                                                                                                <* 
-    *>    break;                                                                                                <* 
-    *> }                                                                                                        <* 
-    *> DEBUG_DESK   yLOG_value   ("n"         , n);                                                             <* 
-    *> --rce;  if (n < 0) {                                                                                     <* 
-    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                        <* 
-    *>    return rce;                                                                                           <* 
-    *> }                                                                                                        <* 
-    *> DEBUG_DESK   yLOG_complex ("color"     , "%2d, %-20.20s, %s", n, s_tints [n].terse, s_tints [n].tint);   <* 
-    *> /+---(location)-----------------------+/                                                                 <* 
-    *> rc = yx11_loc_sizing (a_abbr, a_scrn, &x, &y, &w, &t);                                                   <* 
-    *> DEBUG_DESK   yLOG_value   ("location"  , rc);                                                            <* 
-    *> --rce;  if (rc < 0) {                                                                                    <* 
-    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                        <* 
-    *>    return rce;                                                                                           <* 
-    *> }                                                                                                        <* 
-    *> DEBUG_DESK   yLOG_complex ("place"     , "%4dx, %4dy, %4dw, %4dt", x, y, w, t);                          <* 
-    *> /+---(inventory)----------------------+/                                                                 <* 
-    *> yx11_full_refresh ('y');                                                                                 <* 
-    *> c = S_nwin;                                                                                              <* 
-    *> /+---(command)------------------------+/                                                                 <* 
-    *> sprintf (x_pre, "Eterm --tint %-20.20s --trans", s_tints [n].tint);                                      <* 
-    *> /+> sprintf (x_loc, "--desktop %d --geometry %dx%d+%d+%d", nd, w / 6 - 2, t / 10 - 2, x, y);   <+/       <* 
-    *> sprintf (x_loc, "--desktop %d --geometry %dx1+0+0", nd, s_tints [n].abbr);                               <* 
-    *> sprintf (x_suf, "--buttonbar 0 --scrollbar 0 > /dev/null 2> /dev/null &");                               <* 
-    *> sprintf (x_cmd, "%s %s %s", x_pre, x_loc, x_suf);                                                        <* 
-    *> DEBUG_DESK   yLOG_info    ("command"   , x_cmd);                                                         <* 
-    *> rc = system  (x_cmd);                                                                                    <* 
-    *> DEBUG_DESK   yLOG_value   ("system"    , rc);                                                            <* 
-    *> /+---(sleep)--------------------------+/                                                                 <* 
-    *> while (c == S_nwin && x_tries < 10) {                                                                    <* 
-    *>    usleep (100000);  /+ appears to have a update/caching delay +/                                        <* 
-    *>    yx11_full_refresh ('y');                                                                              <* 
-    *>    ++x_tries;                                                                                            <* 
-    *> }                                                                                                        <* 
-    *> --rce;  if (c == S_nwin) {                                                                               <* 
-    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                        <* 
-    *>    return rce;                                                                                           <* 
-    *> }                                                                                                        <* 
-    *> x_id = S_wins [S_nwin - 1].wi_winid;                                                                     <* 
-    *> DEBUG_DESK   yLOG_value   ("x_id"      , x_id);                                                          <* 
-    *> /+---(place)--------------------------+/                                                                 <* 
-    *> yX11_win_exact (x_id, nd, x, y, w, t);                                                                   <* 
-    *> /+---(complete)-----------------------+/                                                                 <* 
-    *> DEBUG_DESK   yLOG_exit    (__FUNCTION__);                                                                <* 
-    *> return x_id;                                                                                             <*/
+   /*> /+---(locals)-----------+-----+-----+-+/                                                                       <* 
+    *> char        rce         =  -10;                                                                                <* 
+    *> char        rc          =    0;                                                                                <* 
+    *> char        x_pre       [LEN_HUND]  = "";                                                                      <* 
+    *> char        x_loc       [LEN_HUND]  = "";                                                                      <* 
+    *> char        x_suf       [LEN_HUND]  = "";                                                                      <* 
+    *> char        x_cmd       [LEN_RECD]  = "";                                                                      <* 
+    *> short       x, y, w, t;                                                                                        <* 
+    *> int         c           =    0;                                                                                <* 
+    *> int         x_tries     =    0;                                                                                <* 
+    *> long        x_id        =    0;                                                                                <* 
+    *> int         x_len       =    0;                                                                                <* 
+    *> int         i           =    0;                                                                                <* 
+    *> int         n           =   -1;                                                                                <* 
+    *> char        nd          =    0;                                                                                <* 
+    *> /+---(header)-------------------------+/                                                                       <* 
+    *> DEBUG_DESK   yLOG_enter   (__FUNCTION__);                                                                      <* 
+    *> /+---(defense)------------------------+/                                                                       <* 
+    *> /+> rc = yx11_base_defense ();                                                     <*                          <* 
+    *>  *> DEBUG_DESK   yLOG_value   ("defense"   , rc);                                  <*                          <* 
+    *>  *> --rce;  if (rc < 0) {                                                          <*                          <* 
+    *>  *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                              <*                          <* 
+    *>  *>    return rce;                                                                 <*                          <* 
+    *>  *> }                                                                              <+/                         <* 
+    *> /+---(defense)------------------------+/                                                                       <* 
+    *> nd = yx11_yvikeys__desktop   (a_desk);                                                                         <* 
+    *> DEBUG_DESK   yLOG_value   ("nd"        , nd);                                                                  <* 
+    *> --rce;  if (nd < -1) {                                                                                         <* 
+    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                              <* 
+    *>    return rce;                                                                                                 <* 
+    *> }                                                                                                              <* 
+    *> /+---(defense)------------------------+/                                                                       <* 
+    *> x_len = strlen (a_color);                                                                                      <* 
+    *> --rce;  if (x_len == 0) {                                                                                      <* 
+    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                              <* 
+    *>    return rce;                                                                                                 <* 
+    *> }                                                                                                              <* 
+    *> DEBUG_DESK   yLOG_info    ("a_color"   , a_color);                                                             <* 
+    *> for (i = 0; i < MAX_TINTS; ++i) {                                                                              <* 
+    *>    if (s_tints [i].ti_abbr == 0)                                      break;                                   <* 
+    *>    if (x_len == 1)  if (s_tints [i].ti_abbr != a_color [0])           continue;                                <* 
+    *>    if (x_len >  1)  if (strcmp (s_tints [i].ti_terse, a_color) != 0)  continue;                                <* 
+    *>    n = i;                                                                                                      <* 
+    *>    break;                                                                                                      <* 
+    *> }                                                                                                              <* 
+    *> DEBUG_DESK   yLOG_value   ("n"         , n);                                                                   <* 
+    *> --rce;  if (n < 0) {                                                                                           <* 
+    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                              <* 
+    *>    return rce;                                                                                                 <* 
+    *> }                                                                                                              <* 
+    *> DEBUG_DESK   yLOG_complex ("color"     , "%2d, %-20.20s, %s", n, s_tints [n].ti_terse, s_tints [n].ti_tint);   <* 
+    *> /+---(location)-----------------------+/                                                                       <* 
+    *> rc = yx11_loc_sizing (a_abbr, a_scrn, &x, &y, &w, &t);                                                         <* 
+    *> DEBUG_DESK   yLOG_value   ("location"  , rc);                                                                  <* 
+    *> --rce;  if (rc < 0) {                                                                                          <* 
+    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                              <* 
+    *>    return rce;                                                                                                 <* 
+    *> }                                                                                                              <* 
+    *> DEBUG_DESK   yLOG_complex ("place"     , "%4dx, %4dy, %4dw, %4dt", x, y, w, t);                                <* 
+    *> /+---(inventory)----------------------+/                                                                       <* 
+    *> yx11_full_refresh ('y');                                                                                       <* 
+    *> c = S_nwin;                                                                                                    <* 
+    *> /+---(command)------------------------+/                                                                       <* 
+    *> sprintf (x_pre, "Eterm --ti_tint %-20.20s --trans", s_tints [n].ti_tint);                                      <* 
+    *> /+> sprintf (x_loc, "--desktop %d --geometry %dx%d+%d+%d", nd, w / 6 - 2, t / 10 - 2, x, y);   <+/             <* 
+    *> sprintf (x_loc, "--desktop %d --geometry %dx1+0+0", nd, s_tints [n].ti_abbr);                                  <* 
+    *> sprintf (x_suf, "--buttonbar 0 --scrollbar 0 > /dev/null 2> /dev/null &");                                     <* 
+    *> sprintf (x_cmd, "%s %s %s", x_pre, x_loc, x_suf);                                                              <* 
+    *> DEBUG_DESK   yLOG_info    ("command"   , x_cmd);                                                               <* 
+    *> rc = system  (x_cmd);                                                                                          <* 
+    *> DEBUG_DESK   yLOG_value   ("system"    , rc);                                                                  <* 
+    *> /+---(sleep)--------------------------+/                                                                       <* 
+    *> while (c == S_nwin && x_tries < 10) {                                                                          <* 
+    *>    usleep (100000);  /+ appears to have a update/caching delay +/                                              <* 
+    *>    yx11_full_refresh ('y');                                                                                    <* 
+    *>    ++x_tries;                                                                                                  <* 
+    *> }                                                                                                              <* 
+    *> --rce;  if (c == S_nwin) {                                                                                     <* 
+    *>    DEBUG_DESK   yLOG_exitr   (__FUNCTION__, rce);                                                              <* 
+    *>    return rce;                                                                                                 <* 
+    *> }                                                                                                              <* 
+    *> x_id = S_wins [S_nwin - 1].wi_winid;                                                                           <* 
+    *> DEBUG_DESK   yLOG_value   ("x_id"      , x_id);                                                                <* 
+    *> /+---(place)--------------------------+/                                                                       <* 
+    *> yX11_win_exact (x_id, nd, x, y, w, t);                                                                         <* 
+    *> /+---(complete)-----------------------+/                                                                       <* 
+    *> DEBUG_DESK   yLOG_exit    (__FUNCTION__);                                                                      <* 
+    *> return x_id;                                                                                                   <*/
 }
 
 char
@@ -203,7 +170,7 @@ yx11_win__ratios        (int a_c1, int a_c2, int a_c3, float *r_r1, float *r_r2)
     *> float       r1, r2;                                                                     <* 
     *> /+---(header)-------------------------+/                                                <* 
     *> DEBUG_DESK   yLOG_enter   (__FUNCTION__);                                               <* 
-    *> DEBUG_DESK   yLOG_complex ("terse"     , "%8d c1, %8d c2, %8d c3", a_c1, a_c2, a_c3);   <* 
+    *> DEBUG_DESK   yLOG_complex ("ti_terse"     , "%8d c1, %8d c2, %8d c3", a_c1, a_c2, a_c3);   <* 
     *> if (a_c1 == 0)  a_c1 = 1;                                                               <* 
     *> if (a_c2 < 10)  r1 = 0;                                                                 <* 
     *> else            r1 = ((float) a_c2 / (float) a_c1);                                     <* 
@@ -243,7 +210,7 @@ yx11_win__ratios        (int a_c1, int a_c2, int a_c3, float *r_r1, float *r_r2)
 
 #define   MAX_COLORS      50
 static struct {
-   char       *terse;
+   char       *ti_terse;
    char       *color;
 } s_colors [MAX_COLORS] = {
    /*---colorize favorite----------*/
@@ -316,9 +283,9 @@ yx11_win__colors        (int a_red, int a_grn, int a_blu, char r_hex [LEN_TITLE]
     *> DEBUG_DESK   yLOG_info    ("x_hex"     , x_hex);                                                 <* 
     *> /+---(specific)-----------------------+/                                                         <* 
     *> for (i = 0; i < MAX_COLORS; ++i) {                                                               <* 
-    *>    if (strcmp (s_colors [i].terse, "---end---") == 0)  break;                                    <* 
+    *>    if (strcmp (s_colors [i].ti_terse, "---end---") == 0)  break;                                    <* 
     *>    if (strcmp (s_colors [i].color, x_hex)       != 0)  continue;                                 <* 
-    *>    strcpy (x_base, s_colors [i].terse);                                                          <* 
+    *>    strcpy (x_base, s_colors [i].ti_terse);                                                          <* 
     *>    break;                                                                                        <* 
     *> }                                                                                                <* 
     *> /+> if      (strcmp (x_hex, "õ553311") == 0)   strcpy (x_base, "brown");           <*            <* 
@@ -474,12 +441,12 @@ yX11_win__grabc         (long a_winid, short x_left, short x_topp, char a_type, 
     *> g = (x_color.green >> 8);                                                                                                      <* 
     *> b = (x_color.blue  >> 8);                                                                                                      <* 
     *> sprintf (x_hex, "õ%02x%02x%02x", r, g, b);                                                                                     <* 
-    *> /+> DEBUG_DESK   yLOG_complex ("terse"     , "%8dr, %8dg, %8db, %s", r, g, b, x_hex);   <+/                                    <* 
+    *> /+> DEBUG_DESK   yLOG_complex ("ti_terse"     , "%8dr, %8dg, %8db, %s", r, g, b, x_hex);   <+/                                    <* 
     *> /+> r = x_color.red   * c;                                                         <*                                          <* 
     *>  *> g = x_color.green * c;                                                         <*                                          <* 
     *>  *> b = x_color.blue  * c;                                                         <*                                          <* 
     *>  *> sprintf (x_hex, "õ%02x%02x%02x", r, g, b);                                     <+/                                         <* 
-    *> DEBUG_DESK   yLOG_complex ("terse"     , "%8dr, %8dg, %8db, %s", r, g, b, x_hex);                                              <* 
+    *> DEBUG_DESK   yLOG_complex ("ti_terse"     , "%8dr, %8dg, %8db, %s", r, g, b, x_hex);                                              <* 
     *> /+---(DEBUGING)-----------------------+/                                                                                       <* 
     *> yx11_win__colors (r, g, b, x_final);                                                                                           <* 
     *> /+---(save-back)----------------------+/                                                                                       <* 

@@ -308,7 +308,7 @@ yx11_win__parse         (char a_recd [LEN_RECD])
    S_wins [n].wi_size =  yx11_loc_by_size (S_wins [n].wi_wide, S_wins [n].wi_tall, NULL);
    S_wins [n].wi_locn =  yx11_loc_by_locn (S_wins [n].wi_size, S_wins [n].wi_left, S_wins [n].wi_topp, NULL, &(S_wins [n].wi_scrn));
    /*---(add to desktop)-----------------*/
-   yx11_desk_addwin (S_wins [n].wi_desk);
+   yx11_desk_add_win (S_wins [n].wi_desk);
    DEBUG_DESK   yLOG_char    ("x_new"     , x_new);
    /*---(update count)-------------------*/
    if (x_new == 'y')   ++S_nwin;
@@ -885,6 +885,49 @@ yx11_win_by_win_unit    (long a_winid)
 
 
 /*====================------------------------------------====================*/
+/*===----                           actions                            ----===*/
+/*====================------------------------------------====================*/
+static void      o___ACTIONS_________________o (void) {;}
+
+char
+yX11_win_bring          (long a_winid)
+{
+   char d    =  0;
+   yX11_desk_whoami  (&d, NULL, NULL, NULL, NULL, NULL);
+   yx11_loc_exact     (a_winid, d, -1, -1, -1, -1);
+   yx11_win__activate (a_winid, d);
+   return 0;
+}
+
+char
+yX11_win_send           (long a_winid, char a_desk)
+{
+   yx11_loc_exact (a_winid, a_desk, -1, -1, -1, -1);
+   return 0;
+}
+
+char
+yX11_win_take           (long a_winid, char a_desk)
+{
+   yX11_desk_goto     (a_desk);
+   yx11_loc_exact     (a_winid, a_desk, -1, -1, -1, -1);
+   yx11_win__activate (a_winid, a_desk);
+   return 0;
+}
+
+char
+yX11_win_goto           (long a_winid)
+{
+   char        d           =   -1;
+   yX11_win_where     (a_winid, &d, NULL, NULL, NULL, NULL);
+   if (d != -1)  yX11_desk_goto     (d);
+   yx11_win__activate (a_winid, d);
+   return 0;
+}
+
+
+
+/*====================------------------------------------====================*/
 /*===----                     data retrieval                           ----===*/
 /*====================------------------------------------====================*/
 static void      o___DATA____________________o (void) {;}
@@ -936,42 +979,6 @@ yx11_win__activate      (long a_winid, char a_desk)
    }
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
-   return 0;
-}
-
-char
-yX11_win_bring          (long a_winid)
-{
-   char d    =  0;
-   yX11_desk_whoami  (&d, NULL, NULL, NULL, NULL, NULL);
-   yx11_loc_exact     (a_winid, d, -1, -1, -1, -1);
-   yx11_win__activate (a_winid, d);
-   return 0;
-}
-
-char
-yX11_win_send           (long a_winid, char a_desk)
-{
-   yx11_loc_exact (a_winid, a_desk, -1, -1, -1, -1);
-   return 0;
-}
-
-char
-yX11_win_take           (long a_winid, char a_desk)
-{
-   yX11_desk_goto     (a_desk);
-   yx11_loc_exact     (a_winid, a_desk, -1, -1, -1, -1);
-   yx11_win__activate (a_winid, a_desk);
-   return 0;
-}
-
-char
-yX11_win_goto           (long a_winid)
-{
-   char        d           =   -1;
-   yX11_win_where     (a_winid, &d, NULL, NULL, NULL, NULL);
-   if (d != -1)  yX11_desk_goto     (d);
-   yx11_win__activate (a_winid, d);
    return 0;
 }
 

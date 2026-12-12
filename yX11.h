@@ -92,6 +92,37 @@ char        yX11_start_unit         (void);
 char        yX11_cmdline            (void);
 /*········´ ´················DONE·´ ´·········································*/
 
+
+
+/*===[[ yX11_desk.c ]]==================(··)==================================*/
+char        yX11_desk_by_cursor     (char a_dir, char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_by_number     (char a_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_by_regex      (char a_regex [LEN_HUND], char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+char        yX11_desk_verify        (char a_desk);
+char        yX11_desk_whoami        (char *r_desk, char r_label [LEN_LABEL], short *r_wide, short *r_tall, char *r_nwin, char d_entry [LEN_HUND]);
+/*········´ ´·············actions·´ ´···(··)··································*/
+char        yX11_desk_cursor        (char a_dir);
+char        yX11_desk_goto          (char a_desk);
+char        yX11_desk_regex         (char a_regex [LEN_HUND]);
+/*········´ ´················DONE·´ ´·········································*/
+
+
+
+/*===[[ yX11_win.c ]]===================(··)==================================*/
+/*········´ ´··············search·´ ´···(10)··································*/
+short       yX11_win_count          (void);
+short       yX11_win_by_cursor      (char a_dir, long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_by_winid       (long a_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_by_regex       (char a_regex [LEN_HUND], long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_focused        (long *r_winid, char r_hex [LEN_TERSE], char r_title [LEN_HUND], char *r_focus, char *r_type, char *r_desk, short *r_left, short *r_topp, char *r_scrn, char *r_locn, short *r_wide, short *r_tall, char *r_size, char d_entry [LEN_HALF]);
+short       yX11_win_where          (long a_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall); 
+short       yX11_win_whoami         (long *r_winid, char *r_desk, short *r_left, short *r_topp, short *r_wide, short *r_tall); 
+short       yX11_win_verify         (long a_winid);
+long        yX11_win_current        (char r_title [LEN_HUND], char *r_desk);
+/*········´ ´················DONE·´ ´·········································*/
+
+
+
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
 char        yX11_window_names       (int a_max, int a_len, char *a_names []);
 
