@@ -307,12 +307,15 @@ yx11_win__parse         (char a_recd [LEN_RECD])
    S_wins [n].wi_type =  yx11_win__type (p);
    S_wins [n].wi_size =  yx11_loc_by_size (S_wins [n].wi_wide, S_wins [n].wi_tall, NULL);
    S_wins [n].wi_locn =  yx11_loc_by_locn (S_wins [n].wi_size, S_wins [n].wi_left, S_wins [n].wi_topp, NULL, &(S_wins [n].wi_scrn));
-   /*---(add to desktop)-----------------*/
-   yx11_desk_add_win (S_wins [n].wi_desk);
+   /*---(add to counts)------------------*/
    DEBUG_DESK   yLOG_char    ("x_new"     , x_new);
-   /*---(update count)-------------------*/
-   if (x_new == 'y')   ++S_nwin;
+   if (x_new == 'y') {
+      ++S_nwin;
+      yx11_desk_add_win (S_wins [n].wi_desk);
+   }
    DEBUG_DESK   yLOG_value   ("s_nwin"    , S_nwin);
+   /*---(mark update)--------------------*/
+   S_wins [n].wi_update = '°';
    /*---(complete)-----------------------*/
    DEBUG_DESK   yLOG_exit    (__FUNCTION__);
    return 1;
@@ -335,7 +338,8 @@ yx11_win_inventory      (char a_real)
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
    /*---(initialize)---------------------*/
-   yx11_win_purge  ();
+   yx11_desk_clear_wins ();
+   yx11_win_purge       ();
    /*---(generate data)------------------*/
    if (a_real == 'y') {
       ystrlcpy (x_file, YX_WINDOWS, LEN_HUND);

@@ -123,6 +123,14 @@ long        yX11_win_current        (char r_title [LEN_HUND], char *r_desk);
 
 
 
+/*===[[ yX11_term.c ]]==============(··)======================================*/
+/*········´ ´·····················´ ´···(··)··································*/
+long        yX11_term               (char a_desk, char a_abbr, char a_scrn, char a_tint);
+char        yX11_win_get_color      (long a_winid, short x, short y, char r_hex [LEN_TERSE], uchar *r_red, uchar *r_grn, uchar *r_blu);
+/*········´ ´················DONE·´ ´·········································*/
+
+
+
 /*345678901-12345678901-12345678901-12345678901-12345678901-12345678901-123456*/
 char        yX11_window_names       (int a_max, int a_len, char *a_names []);
 
@@ -168,7 +176,6 @@ short       yX11_win_verify         (long a_winid);
 
 
 /*---(act on current)-----------------*/
-long        yX11_term               (char a_desk, char a_abbr, char a_scrn, char *a_color);
 /*---(positioning)--------------------*/
 char        yX11_win_place          (long a_winid, char a_desk, char a_abbr, char a_scrn);
 char        yX11_win_exact          (long a_winid, char d, short x, short y, short w, short t);
@@ -184,9 +191,6 @@ char        yX11_win_send           (long a_winid, char a_desk);
 char        yX11_win_take           (long a_winid, char a_desk);
 
 
-char        yX11_keys_send          (long a_window, uchar *a_keys);
-char        yX11_keys_send_current  (uchar *a_keys);
-char        yX11_keys_blitz         (long a_window, uchar *a_keys);
 
 
 char        yX11_yvikeys_term       (uchar *a_string);

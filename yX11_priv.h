@@ -69,8 +69,8 @@
 
 #define     P_VERMAJOR  "1.--  working for everyday use, evolving but stable"
 #define     P_VERMINOR  "1.1-  adding desktop control for zeus and scripting"
-#define     P_VERNUM    "1.1u"
-#define     P_VERTXT    "yX11_desk.c window counter functions are unit-tested"
+#define     P_VERNUM    "1.1v"
+#define     P_VERTXT    "many small unit-test updates, not done yet"
 
 #define     P_PRIORITY  "direct, simple, brief, vigorous, and lucid (h.w. fowler)"
 #define     P_PRINCIPAL "[grow a set] and build your wings on the way down (r. bradbury)"
@@ -322,6 +322,36 @@ char*       yx11_win_entry          (int n);
 char*       yx11_win_by_cur_unit    (char a_dir);
 char*       yx11_win_by_win_unit    (long a_winid);
 /*········´ ´················DONE·´ ´·········································*/
+
+
+
+/*===[[ yX11_term.c ]]==============(··)======================================*/
+/*········´ ´·····················´ ´···(··)··································*/
+char        yx11_term_tint          (char a_abbr, char a_name [LEN_TERSE], char *r_abbr, char r_name [LEN_TERSE], char r_tint [LEN_TERSE]);
+long        yX11_term               (char a_desk, char a_abbr, char a_scrn, char a_tint);
+/*········´ ´················DONE·´ ´·········································*/
+
+
+
+/*===[[ yX11_keys.c ]]==============(··)======================================*/
+/*········´ ´·····················´ ´···(··)··································*/
+/*········´ ´·············details·´ ´·········································*/
+Time        yx11_keys__timestamp    (void);
+char        yx11_keys__sendheld     (char a_mods [LEN_TERSE], char a_dir);
+char        yx11_keys__sendone      (long a_winid, char a_mods [LEN_TERSE], u_long a_keysym);
+char        yx11_keys__reset        (void);
+/*········´ ´···············major·´ ´·········································*/
+char        yx11_keys__control      (uchar a_ch);
+char        yx11_keys__normal       (uchar a_ch);
+char        yx11_keys__slashed      (uchar a_ch);
+char        yx11_keys__more         (uchar a_ch);
+/*········´ ´··············public·´ ´·········································*/
+char        yX11_keys_send          (long a_winid, uchar a_keys [LEN_RECD]);
+char        yX11_keys_send_current  (uchar *a_keys);
+char        yX11_keys_blitz         (long a_winid, uchar a_keys [LEN_RECD]);
+/*········´ ´················DONE·´ ´·········································*/
+
+
 
 
 

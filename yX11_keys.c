@@ -154,7 +154,7 @@ yx11_keys__timestamp    (void)
 }
 
 char             /* [------] pass a key to the appropriate window ------------*/
-yx11_keys__sendheld     (char *a_mods, char a_dir)
+yx11_keys__sendheld     (char a_mods [LEN_TERSE], char a_dir)
 {
    /*---(design notes)-------------------*/
    /*
@@ -218,7 +218,7 @@ yx11_keys__sendheld     (char *a_mods, char a_dir)
 }
 
 char             /* [------] pass a key to the appropriate window ------------*/
-yx11_keys__sendone      (long a_window, char *a_mods, u_long a_keysym)
+yx11_keys__sendone      (long a_winid, char a_mods [LEN_TERSE], u_long a_keysym)
 {
    /*---(design notes)-------------------*/
    /*
@@ -237,8 +237,8 @@ yx11_keys__sendone      (long a_window, char *a_mods, u_long a_keysym)
    /*---(set basic xsendevent fields)----*/
    DEBUG_DESK   yLOG_note    ("set header fields");
    YX_SKEY.display     = YX_DISP;
-   if (a_window == NULL)  a_window = YX_FOCU;
-   YX_SKEY.window      = a_window;
+   if (a_winid == NULL)  a_winid = YX_FOCU;
+   YX_SKEY.window      = a_winid;
    YX_SKEY.send_event  = 1;
    YX_SKEY.root        = YX_ROOT;
    YX_SKEY.subwindow   = None;
@@ -362,7 +362,7 @@ yx11_keys__control      (uchar a_ch)
 }
 
 char
-yx11_keys__normal         (uchar a_ch)
+yx11_keys__normal       (uchar a_ch)
 {
    /*---(locals)-----------+-----+-----+-*/
    char        rce         =  -10;
@@ -460,7 +460,7 @@ yx11_keys__more         (uchar a_ch)
 }
 
 char
-yX11_keys_send          (long a_window, uchar *a_keys)
+yX11_keys_send          (long a_winid, uchar a_keys [LEN_RECD])
 {
    char        rce         =  -10;
    char        rc          =    0;
@@ -468,7 +468,7 @@ yX11_keys_send          (long a_window, uchar *a_keys)
    int         i           =    0;
    /*---(header)-------------------------*/
    DEBUG_DESK   yLOG_enter   (__FUNCTION__);
-   DEBUG_DESK   yLOG_complex ("a_args"    , "%x, %p", a_window, a_keys);
+   DEBUG_DESK   yLOG_complex ("a_args"    , "%x, %p", a_winid, a_keys);
    /*---(defense)-------------------------------*/
    rc = yx11_base_defense ();
    DEBUG_DESK   yLOG_value   ("defense"   , rc);
@@ -571,9 +571,9 @@ yX11_keys_send          (long a_window, uchar *a_keys)
          break;
       }
       DEBUG_DESK   yLOG_complex ("sending"   , "%2d %3d %d %s", i, s_char, s_long, s_mods);
-      if (s_slash >= 1)  yx11_keys__sendone (a_window, "·y····", XK_h);
-      if (s_slash == 2)  yx11_keys__sendone (a_window, "·y····", XK_l);
-      yx11_keys__sendone (a_window, s_mods, s_long);
+      if (s_slash >= 1)  yx11_keys__sendone (a_winid, "·y····", XK_h);
+      if (s_slash == 2)  yx11_keys__sendone (a_winid, "·y····", XK_l);
+      yx11_keys__sendone (a_winid, s_mods, s_long);
       yx11_keys__reset ();
       /*> ystrlcpy (s_mods, "······", LEN_TERSE);                                     <*/
       if (s_mods [S_HYPE] != 'Y')  s_mods [S_HYPE] = '·';
@@ -592,13 +592,13 @@ yX11_keys_send_current  (uchar *a_keys)
 }
 
 char
-yX11_keys_blitz         (long a_window, uchar *a_keys)
+yX11_keys_blitz         (long a_winid, uchar a_keys [LEN_RECD])
 {
    uchar       t           [LEN_RECD ] = "";
    snprintf (t, LEN_RECD, "Õ%sÖ", a_keys);
    t [LEN_RECD - 2] = 'Ö';
    t [LEN_RECD - 1] = '\0';
-   yX11_keys_send (a_window, t);
+   yX11_keys_send (a_winid, t);
 }
 
 
